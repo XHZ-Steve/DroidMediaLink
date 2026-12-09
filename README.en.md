@@ -10,7 +10,15 @@
 
 Keep music playing on your phone while Windows displays the current track, artwork, position and lyrics. Control your existing Android player through desktop controls, system media keys or a floating player over your local network. Audio and headphones stay connected to your phone.
 
-![Windows artwork ambience, synchronized lyrics and capsule playback controls](docs/screenshots/windows-current.png)
+![Dark luminous expanded lyrics](docs/images/暗色高亮歌词展开.png)
+
+| Album focus · Single-line lyrics | Expanded artwork · Title focus |
+| :---: | :---: |
+| ![Dark luminous single-line lyrics](docs/images/暗色高亮单行歌词.png) | ![Dark luminous expanded title](docs/images/暗色高亮标题展开.png) |
+| **Dark mode · Multi-line lyrics** | **Light mode · Multi-line lyrics** |
+| ![Dark expanded lyrics](docs/images/暗色歌词展开.png) | ![Light expanded lyrics](docs/images/浅色歌词展开.png) |
+| **Theater / Fullscreen lyrics** | **Windows 11 Taskbar capsule** |
+| ![Theater expanded lyrics](docs/images/影院歌词展开.png) | ![Windows 11 taskbar capsule](docs/images/任务栏控件.png) |
 
 <details>
 <summary>Watch the demo and see the Android app</summary>
@@ -28,11 +36,11 @@ Real-device captures taken at different times; some appearance details may diffe
 | | Available functionality |
 | :--- | :--- |
 | **Media synchronization** | Track, artist, album, artwork, state and position. Play, pause, skip, seek and change phone media volume. Favorite controls appear only when the player exposes the capability. |
-| **Windows integration** | SMTC metadata and artwork, system media keys, tray menu, global shortcuts, transparent floating player and always-on-top desktop lyrics. |
+| **Windows integration** | SMTC metadata and artwork, system media keys, tray menu, global shortcuts, transparent floating player, full-toolbar-draggable desktop lyrics, and a **Windows 11 Taskbar capsule** (non-activating taskbar-owned overlay, system taskbar theme following, hover controls with fade mask and seamless marquee, anchor & X/Y offset tuning, fullscreen/auto-hide avoidance, click to raise main window). |
 | **Automatic lyrics** | Local cache, multiple online providers, player-published phone lyrics and local imports. Line/word timing, translation, romanization, cross-source translation supplementation and saved manual selections. |
-| **Lyric presentation** | Smooth focus scrolling, word highlighting, long-line scrolling, loading fades and layout transitions. Shared media clock with independent desktop and main-window typography and layout. |
-| **High-resolution artwork** | Phone artwork appears immediately, followed by asynchronous Windows enhancement. MusicBrainz / Cover Art Archive and experimental NetEase and QQ sources, draggable source priority, fetch diagnostics, caching and fallback. |
-| **Immersive appearance** | Cover-derived flowing colors, adjustable fluid fill lighting, light/dark themes, optional Liquid Glass, capsule progress, water-glass playback buttons and per-layout artwork/title/lyrics positioning. |
+| **Lyric presentation** | Smooth focus scrolling, word highlighting, long-line scrolling, loading fades and single-element masked layout transitions (monotonic L-shaped multi-line ↔ single-line switching). Shared media clock with negative line-height support and wide typography/layout ranges. |
+| **High-resolution artwork** | Phone artwork appears immediately, followed by asynchronous Windows enhancement. MusicBrainz / Cover Art Archive and experimental NetEase and QQ sources, right-click zoom viewer & local cover export, draggable source priority, fetch diagnostics, caching and fallback. |
+| **Immersive appearance** | Cover-derived flowing colors, adjustable fluid fill lighting, light/dark themes, optional Liquid Glass, capsule progress, water-glass playback buttons and per-layout artwork/title/lyrics positioning, element sizes and overall scale with smooth layout tweening. |
 | **Devices and preferences** | LAN discovery, matching-number phone authorization, saved pairing, revocation and reconnection. Two-level settings, global search, live preview, presets, section resets and import/export. |
 | **Updates** | Check GitHub Releases on either device, compare versions, confirm download and verify the package. Windows starts the installer; Android opens the system installation flow. |
 
@@ -62,7 +70,7 @@ New installations use the maintainer's current optical-glass, fluid-lighting and
 
 - Players must expose Android MediaSession. Favorites, seeking, idle playback commands and complete phone lyrics depend on player capabilities.
 - Online lyrics/artwork can fail or change availability. Local imports and phone artwork remain available; media control does not depend on these lookups.
-- NetEase and QQ artwork adapters are experimental. Images and lyrics remain the property of their respective rights holders; see [artwork sources and limits](docs/high-resolution-covers.md).
+- NetEase and QQ artwork adapters are experimental. Images and lyrics remain the property of their respective rights holders; see [artwork sources and limits](docs/archive/high-resolution-covers.md).
 - No audio streaming, music downloads, mirroring or traditional music library. Device communication is authenticated and encrypted. Do not expose the phone's service port publicly.
 - Updates require confirmation and GitHub SHA-256 verification. Android controls final installation. Failed download/verification does not replace the installed application or its settings.
 
@@ -70,7 +78,7 @@ New installations use the maintainer's current optical-glass, fluid-lighting and
 
 **Windows:** C++20, Qt Quick/QML and Win32/C++/WinRT. **Android:** Kotlin, Jetpack Compose and Material 3.
 
-[Build and package](docs/build-and-release.md) · [Architecture](docs/architecture.md) · [Protocol](protocol/README.md) · [Testing](docs/testing.md) · [Changelog](CHANGELOG.md) · [Privacy](docs/privacy.md) · [Known limitations](docs/known-limitations.md)
+[Build and package](docs/build-and-release.md) · [Architecture](docs/architecture.md) · [Repository map](docs/repo-map.md) · [Protocol](protocol/README.md) · [Testing](docs/testing.md) · [Changelog](CHANGELOG.md) · [Privacy](docs/privacy.md) · [Known limitations](docs/known-limitations.md)
 
 Built with open-source projects including [qwindowkit](https://github.com/stdware/qwindowkit), [liquidglass](https://github.com/shayann07/liquidglass), [AndroidLiquidGlass / Backdrop](https://github.com/Kyant0/AndroidLiquidGlass) and Lucide. See [third-party notices](THIRD_PARTY_NOTICES.md) and [LICENSE](LICENSE).
 

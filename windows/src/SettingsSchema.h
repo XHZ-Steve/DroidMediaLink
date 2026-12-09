@@ -74,7 +74,11 @@ inline QVariantList descriptors(){
    QVariantMap{{"label",QCoreApplication::translate("Settings","Title and lyrics right aligned")},{"value","right"}}});
   const QList<QPair<QString,const char*>> axes{{"titleX",QT_TRANSLATE_NOOP("Settings","Title horizontal offset")},{"titleY",QT_TRANSLATE_NOOP("Settings","Title vertical offset")},{"lyricsX",QT_TRANSLATE_NOOP("Settings","Lyrics horizontal offset")},{"lyricsY",QT_TRANSLATE_NOOP("Settings","Lyrics vertical offset")},{"coverX",QT_TRANSLATE_NOOP("Settings","Artwork horizontal offset")},{"coverY",QT_TRANSLATE_NOOP("Settings","Artwork vertical offset")}};
   for(auto axis:axes)add(prefix+axis.first,axis.second,4,0,"number",0,-180,180,2);
-  for(int i=out.size()-7;i<out.size();++i){auto row=out[i].toMap();row["subgroup"]="homeLayout"+QString::number(layout);row["subgroupLabel"]=QCoreApplication::translate("Settings",layoutGroups[layout]);row["tags"]="home layout artwork title lyrics offset position alignment 主页 布局 封面 标题 歌词 偏移 对齐";out[i]=row;}
+  add(prefix+"overallScale",QT_TRANSLATE_NOOP("Settings","Overall scale"),4,0,"number",1.0,.6,1.5,.05);
+  add(prefix+"coverScale",QT_TRANSLATE_NOOP("Settings","Artwork size"),4,0,"number",1.0,.5,1.5,.05);
+  add(prefix+"titleScale",QT_TRANSLATE_NOOP("Settings","Title size"),4,0,"number",1.0,.6,1.6,.05);
+  add(prefix+"lyricsScale",QT_TRANSLATE_NOOP("Settings","Lyrics size"),4,0,"number",1.0,.6,1.6,.05);
+  for(int i=out.size()-11;i<out.size();++i){auto row=out[i].toMap();row["subgroup"]="homeLayout"+QString::number(layout);row["subgroupLabel"]=QCoreApplication::translate("Settings",layoutGroups[layout]);row["tags"]="home layout artwork title lyrics offset position alignment size scale 主页 布局 封面 标题 歌词 偏移 对齐 大小 缩放";out[i]=row;}
  }
  S("dock/shape","Playback dock shape",4,0,"enum","rounded",0,1,1,options({"rounded","capsule"}));
  S("dock/playStyle","Play button style",4,0,"enum","solid",0,1,1,options({"solid","water"}));
@@ -88,6 +92,17 @@ inline QVariantList descriptors(){
  S("desktopClickThrough","Desktop lyrics click-through",3,3,"bool",false);
  S("desktopLyrics/topmost","Keep desktop lyrics on top",3,3,"bool",true);
  S("overlayTopmost","Keep floating player on top",0,2,"bool",true);
+ S("taskbarCapsule/enabled","Taskbar capsule",0,2,"bool",false);
+ S("taskbarCapsule/anchor","Taskbar capsule anchor",0,2,"enum","left",0,1,1,QVariantList{
+  QVariantMap{{"label",QCoreApplication::translate("Settings","Left")},{"value","left"}},
+  QVariantMap{{"label",QCoreApplication::translate("Settings","Center")},{"value","center"}},
+  QVariantMap{{"label",QCoreApplication::translate("Settings","Right")},{"value","right"}}});
+ S("taskbarCapsule/offsetX","Taskbar capsule X offset",0,2,"int",0,-2000,2000,1);
+ S("taskbarCapsule/offsetY","Taskbar capsule Y offset",0,2,"int",0,-200,200,1);
+ S("taskbarCapsule/locked","Lock taskbar capsule position",0,2,"bool",true);
+ {auto row=out.takeLast().toMap();row["hidden"]=true;out<<row;}
+ action("resetTaskbarCapsule","Reset taskbar capsule position",0,2,QT_TRANSLATE_NOOP("Settings","Reset"));
+ for(int i=out.size()-6;i<out.size();++i){auto row=out[i].toMap();row["tags"]="taskbar capsule widget offset anchor position 任务栏 胶囊 悬浮 偏移 锚点 位置";out[i]=row;}
  S("desktopLyrics/inactiveColor","Inactive lyric color",3,3,"color","#b3fff6e9",0,1,1,{},true);
  S("desktopLyrics/background","Desktop lyric background",3,3,"bool",false);
  S("desktopLyrics/opacity","Desktop lyric opacity",3,3,"number",1,.1,1,.05);

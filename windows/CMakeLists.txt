@@ -20,21 +20,77 @@ set(QWINDOWKIT_BUILD_QUICK ON CACHE BOOL "" FORCE)
 set(QWINDOWKIT_INSTALL OFF CACHE BOOL "" FORCE)
 set(QWINDOWKIT_ENABLE_WINDOWS_SYSTEM_BORDERS ON CACHE BOOL "" FORCE)
 add_subdirectory(vendor/qwindowkit EXCLUDE_FROM_ALL)
-qt_add_executable(DroidMediaLink WIN32 src/main.cpp src/Bridge.cpp src/CoverArtProvider.cpp src/Bridge.h src/LyricProviders.cpp src/TrayPerformance.cpp src/TrayPerformance.h)
+set(DML_BRIDGE_SOURCES
+ src/Bridge.h
+ src/bridge/Bridge.cpp
+ src/bridge/BridgeConnection.cpp
+ src/bridge/BridgeCover.cpp
+ src/bridge/BridgeLyrics.cpp
+ src/bridge/BridgeSettings.cpp
+ src/bridge/BridgeUpdates.cpp
+ src/CoverArtProvider.cpp
+ src/LyricProviders.cpp)
+qt_add_executable(DroidMediaLink WIN32 src/main.cpp ${DML_BRIDGE_SOURCES} src/TrayPerformance.cpp src/TrayPerformance.h)
 set_property(SOURCE src/main.cpp APPEND PROPERTY COMPILE_DEFINITIONS DML_APP_VERSION="${PROJECT_VERSION}")
-qt_add_qml_module(DroidMediaLink URI DroidMediaLink VERSION 1.0 QML_FILES qml/Main.qml qml/Icons.js qml/Motion.js qml/GlassMaterial.qml qml/GlassDialog.qml qml/GlassHint.qml qml/DesignTokens.qml qml/AmbientField.qml qml/CoverArtwork.qml qml/CapsuleProgress.qml qml/SettingsPage.qml qml/LyricView.qml qml/DesktopLyricsWindow.qml qml/NowPlayingCanvas.qml qml/TypographyTokens.qml qml/LyricInk.qml SOURCES src/LyricTimeline.h src/NativeWindowController.h src/NativeWindowController.cpp)
+qt_add_qml_module(DroidMediaLink URI DroidMediaLink VERSION 1.0
+ QML_FILES
+  qml/Main.qml
+  qml/components/ActionButton.qml
+  qml/components/CapsuleProgress.qml
+  qml/components/DesignTokens.qml
+  qml/components/GlassDialog.qml
+  qml/components/GlassField.qml
+  qml/components/GlassHint.qml
+  qml/components/GlassMaterial.qml
+  qml/components/GlassToggle.qml
+  qml/components/Icons.js
+  qml/components/Motion.js
+  qml/components/TrackSlider.qml
+  qml/components/TransportControls.qml
+  qml/components/TypographyTokens.qml
+  qml/components/WindowCaptionButton.qml
+  qml/home/AmbientField.qml
+  qml/home/CoverArtwork.qml
+  qml/home/CoverContextMenu.qml
+  qml/home/CoverViewerOverlay.qml
+  qml/home/LyricInk.qml
+  qml/home/LyricView.qml
+  qml/home/MainDialogs.qml
+  qml/home/NowPlayingCanvas.qml
+  qml/home/PlaybackDock.qml
+  qml/home/VolumePopup.qml
+  qml/settings/AppearancePanel.qml
+  qml/settings/DevicePanel.qml
+  qml/settings/LyricPresetsPanel.qml
+  qml/settings/LyricSubgroup.qml
+  qml/settings/PinnedHeaderGlass.qml
+  qml/settings/ProviderPanel.qml
+  qml/settings/SectionBlock.qml
+  qml/settings/SettingsButton.qml
+  qml/settings/SettingsChoice.qml
+  qml/settings/SettingsColorPicker.qml
+  qml/settings/SettingsDialogs.qml
+  qml/settings/SettingsPage.qml
+  qml/settings/SettingsRow.qml
+  qml/settings/SettingsScroller.qml
+  qml/settings/SettingsSearchResults.qml
+  qml/windows/DesktopLyricsWindow.qml
+  qml/windows/FloatingPlayerWindow.qml
+  qml/windows/TaskbarCapsuleWindow.qml
+  qml/windows/TrayPopupWindow.qml
+ SOURCES src/LyricTimeline.h src/NativeWindowController.h src/NativeWindowController.cpp src/TaskbarCapsuleController.h src/TaskbarCapsuleController.cpp)
 target_include_directories(DroidMediaLink PRIVATE src)
-target_link_libraries(DroidMediaLink PRIVATE QWKQuick Qt6::Concurrent Qt6::Widgets Qt6::Quick Qt6::QuickControls2 Qt6::QuickDialogs2 Qt6::Network Qt6::WebSockets crypt32 dwmapi psapi)
+target_link_libraries(DroidMediaLink PRIVATE QWKQuick Qt6::Concurrent Qt6::Widgets Qt6::Quick Qt6::QuickControls2 Qt6::QuickDialogs2 Qt6::Network Qt6::WebSockets crypt32 dwmapi psapi user32 advapi32 shell32)
 install(TARGETS DroidMediaLink RUNTIME DESTINATION .)
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../artifacts/native/WindowsNative.dll")
  add_custom_command(TARGET DroidMediaLink POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/../artifacts/native/WindowsNative.dll" "$<TARGET_FILE_DIR:DroidMediaLink>/WindowsNative.dll")
 endif()
 enable_testing()
-qt_add_executable(core_tests tests/core_tests.cpp src/Bridge.cpp src/CoverArtProvider.cpp src/Bridge.h src/LyricProviders.cpp)
+qt_add_executable(core_tests tests/core_tests.cpp ${DML_BRIDGE_SOURCES})
 target_include_directories(core_tests PRIVATE src)
 target_link_libraries(core_tests PRIVATE Qt6::Concurrent Qt6::Gui Qt6::Qml Qt6::Network Qt6::WebSockets crypt32)
 add_test(NAME core_tests COMMAND core_tests)
-qt_add_executable(link_probe tests/link_probe.cpp src/Bridge.cpp src/CoverArtProvider.cpp src/Bridge.h src/LyricProviders.cpp)
+qt_add_executable(link_probe tests/link_probe.cpp ${DML_BRIDGE_SOURCES})
 target_include_directories(link_probe PRIVATE src)
 target_link_libraries(link_probe PRIVATE Qt6::Concurrent Qt6::Gui Qt6::Qml Qt6::Network Qt6::WebSockets crypt32)
 
@@ -65,11 +121,11 @@ target_link_libraries(glass_smoke PRIVATE Qt6::Quick)
 dml_add_glass_resources(glass_smoke)
 set_source_files_properties(tests/GlassSmoke.qml PROPERTIES QT_RESOURCE_ALIAS "qml/GlassSmoke.qml")
 qt_add_resources(glass_smoke "glass_smoke_qml" PREFIX "/qt/qml/DroidMediaLink" FILES
- tests/GlassSmoke.qml qml/GlassMaterial.qml qml/Motion.js)
+ tests/GlassSmoke.qml qml/components/GlassMaterial.qml qml/components/Motion.js)
 
 qt_add_shaders(DroidMediaLink "ambient_shaders" PRECOMPILE
  PREFIX "/qt/qml/DroidMediaLink/shaders" BASE "${CMAKE_CURRENT_SOURCE_DIR}/shaders"
- GLSL "300 es,330" HLSL 50 MSL 12 FILES shaders/ambient.frag shaders/lyricink.frag shaders/lyricfade.frag shaders/lyricfocus.frag shaders/covermask.frag)
+ GLSL "300 es,330" HLSL 50 MSL 12 FILES shaders/ambient.frag shaders/lyricink.frag shaders/lyricfade.frag shaders/lyricfocus.frag shaders/covermask.frag shaders/capsulefade.frag)
 
 qt_add_executable(lyrics_tests tests/lyrics_tests.cpp)
 target_include_directories(lyrics_tests PRIVATE src)
@@ -82,7 +138,7 @@ if(WIN32)
  set_tests_properties(lyrics_tests PROPERTIES TIMEOUT 30 ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>;PATH=path_list_prepend:${DML_COMPILER_BIN}")
 endif()
 
-qt_add_executable(lyrics_engine_tests tests/lyrics_engine_tests.cpp src/Bridge.cpp src/CoverArtProvider.cpp src/Bridge.h src/LyricProviders.cpp)
+qt_add_executable(lyrics_engine_tests tests/lyrics_engine_tests.cpp ${DML_BRIDGE_SOURCES})
 target_include_directories(lyrics_engine_tests PRIVATE src)
 target_link_libraries(lyrics_engine_tests PRIVATE Qt6::Concurrent Qt6::Gui Qt6::Qml Qt6::Network Qt6::WebSockets crypt32)
 add_test(NAME lyrics_engine_tests COMMAND lyrics_engine_tests)

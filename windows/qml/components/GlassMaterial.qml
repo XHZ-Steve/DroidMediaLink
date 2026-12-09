@@ -1,6 +1,6 @@
 import QtQuick
 import "Motion.js" as Motion
-import "../vendor/liquidglass/LiquidGlass" as Liquid
+import "../../vendor/liquidglass/LiquidGlass" as Liquid
 
 // Local optical surface for the playback dock, floating and tray windows.
 Item {

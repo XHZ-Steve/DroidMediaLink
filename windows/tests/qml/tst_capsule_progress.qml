@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import "../../qml" as UI
+import "../../qml/components" as UI
 Item {
     width:500;height:150
     UI.CapsuleProgress {id:progress;width:460;radius:42;from:0;to:100;value:0}

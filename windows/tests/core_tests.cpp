@@ -1,6 +1,7 @@
 #include "Bridge.h"
 #include "ReleaseUpdate.h"
 #include <QCoreApplication>
+#include <QImage>
 #include <QDebug>
 #include <QTemporaryDir>
 #include <QJSEngine>
@@ -94,4 +95,29 @@ int main(int argc,char **argv){QCoreApplication app(argc,argv);QTemporaryDir dir
  QJsonObject release{{"assets",QJsonArray{installer}}};if(ReleaseUpdate::asset(release).isEmpty())return 92;
  release["prerelease"]=true;if(!ReleaseUpdate::asset(release).isEmpty())return 93;
  if(!UpdateTests::rejectsCorruptDownload(bridge))return 94;
+ {
+  const auto srcCover=dir.filePath("src-cover.png");
+  QImage img(32,32,QImage::Format_RGBA8888);img.fill(QColor("#4a7c9b"));
+  if(!img.save(srcCover,"PNG"))return 95;
+  bridge.previewMediaForTest(QJsonObject{{"artist","A/B"},{"title","Title:1?"}});
+  bridge.previewCoverForTest(srcCover);
+  if(bridge.artworkSuggestedName()!="AB - Title1"||bridge.artworkSuffix()!="png")return 96;
+  const auto savedPng=dir.filePath("saved.png"),savedJpg=dir.filePath("saved.jpg");
+  if(!bridge.saveArtwork(QUrl::fromLocalFile(savedPng))||!bridge.saveArtwork(QUrl::fromLocalFile(savedJpg)))return 97;
+  QImage pngLoaded(savedPng),jpgLoaded(savedJpg);
+  if(pngLoaded.size()!=QSize(32,32)||jpgLoaded.size()!=QSize(32,32))return 98;
+ }
+ {
+  bridge.setSetting("taskbarCapsule/enabled",true);
+  bridge.setSetting("taskbarCapsule/anchor","center");
+  bridge.setSetting("taskbarCapsule/anchor","invalid");
+  bridge.setSetting("taskbarCapsule/offsetX",9999);
+  bridge.setSetting("taskbarCapsule/offsetY",-999);
+  bridge.setSetting("taskbarCapsule/locked",false);
+  if(!bridge.setting("taskbarCapsule/enabled",false).toBool()||
+     bridge.setting("taskbarCapsule/anchor","left").toString()!="center"||
+     bridge.setting("taskbarCapsule/offsetX",0).toInt()!=2000||
+     bridge.setting("taskbarCapsule/offsetY",0).toInt()!=-200||
+     bridge.setting("taskbarCapsule/locked",true).toBool())return 99;
+ }
  qInfo()<<"LRC, word timings, TTML, settings, WSS and warm/cool/complementary/monochrome/pale/source-gamut cover palette checks passed";return 0;}

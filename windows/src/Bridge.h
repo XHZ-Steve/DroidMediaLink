@@ -67,6 +67,9 @@ class Bridge : public QObject {
  Q_PROPERTY(QVariantList lyricResults READ lyricResults NOTIFY lyricResultsChanged)
 public:
  Q_INVOKABLE void refreshCoverArt();
+ Q_INVOKABLE QString artworkSuggestedName() const;
+ Q_INVOKABLE QString artworkSuffix() const;
+ Q_INVOKABLE bool saveArtwork(QUrl destination);
  Q_INVOKABLE void searchCovers(QString title,QString artist,QString album);
  Q_INVOKABLE void cancelCoverSearch();
  Q_INVOKABLE bool selectCoverResult(int index);

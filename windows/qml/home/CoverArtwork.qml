@@ -2,10 +2,12 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects
+import "../components"
 
 Item {
     id: cover
     signal activated()
+    signal contextRequested(real x, real y)
     property string actionText:qsTr("Switch layout")
     property color ambientColor:"#527a9c"
     property real cornerRadius:0
@@ -71,11 +73,14 @@ Item {
         background:Rectangle{color:"transparent";radius:Math.max(4,Math.min(cover.cornerRadius,width/2,height/2));border.width:parent.visualFocus?2:0;border.color:cover.ambientColor}
         contentItem:Item{}
         onClicked:cover.activated()
+        Keys.onMenuPressed:cover.contextRequested(width/2,height/2)
+        Keys.onPressed:function(event){if(event.key===Qt.Key_F10&&(event.modifiers&Qt.ShiftModifier)){event.accepted=true;cover.contextRequested(width/2,height/2)}}
         GlassHint {
             parent:layoutSwitch;visible:layoutSwitch.hovered;text:layoutSwitch.text;delay:900
             materialSource:cover.hintSource;light:cover.light;liquid:cover.liquidHints;motion:cover.motion
         }
     }
+    TapHandler{acceptedButtons:Qt.RightButton;onTapped:function(ev){cover.contextRequested(ev.position.x,ev.position.y)}}
     NumberAnimation{id:fade;target:cover;property:"blend";from:0;to:1;duration:cover.transitionDuration;easing.type:Easing.InOutCubic}
     Component.onCompleted:load()
 }

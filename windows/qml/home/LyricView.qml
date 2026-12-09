@@ -1,7 +1,8 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
-import "Motion.js" as Motion
+import "../components"
+import "../components/Motion.js" as Motion
 
 Item {
  id:view
@@ -31,7 +32,9 @@ Item {
  property int scrollDuration:scrollTime(option("scrollDuration",420))
  property string easingCurve:option("easing","outCubic")
  property real focusPosition:option("focus",desktop?.5:.45)
- property real lineSpacing:option("lineSpacing",desktop?.22:.65)
+ property real lineSpacing:option("lineSpacing",desktop?.45:.5)
+ readonly property real lineHeightSetting:option("lineHeight",1.0)
+ readonly property real safeTextLineHeight:Math.max(0.2,lineHeightSetting)
  property real activeScale:option("activeScale",1.10)
  property real inactiveOpacity:option("futureOpacity",desktop?.42:.5)
  property string highlightMode:option("highlight","word")
@@ -46,6 +49,7 @@ Item {
  property real alignmentPosition:alignment==="right"?1:alignment==="center"?.5:0
  Behavior on alignmentPosition{enabled:view.alignmentAnimation&&view.active&&view.motion;NumberAnimation{duration:view.highlightTime(220);easing.type:Easing.OutCubic}}
  property bool compact:false
+ property bool singleLine:false
  property int compactLines:2
  property bool showTranslation:option("translation",true)
  property bool showRomanization:option("romanization",false)
@@ -142,20 +146,20 @@ Item {
   TextMetrics{id:visibleMeasure;font:glyph.metricsFace;text:glyph.value.replace(/\s+$/,"")}
   readonly property real visibleAdvance:visibleMeasure.advanceWidth
   width:Math.max(1,Math.min(limit,measure.advanceWidth))
-  height:Math.max(view.fontSize*view.option("lineHeight",1.25),layoutSizer.implicitHeight)
-  Text{id:layoutSizer;visible:false;width:glyph.width;text:glyph.value;textFormat:Text.PlainText;font:glyph.metricsFace;wrapMode:Text.NoWrap;lineHeight:view.option("lineHeight",1.25)}
-  Text {id:base;visible:!glyph.highlight;width:glyph.width;clip:view.longLine==="wrap"&&measure.advanceWidth>glyph.width+.5;text:glyph.value;textFormat:Text.PlainText;font:glyph.face;wrapMode:Text.NoWrap;elide:view.longLine==="elide"?Text.ElideRight:Text.ElideNone;color:glyph.inkColor;renderType:view.rendering;renderTypeQuality:104;lineHeight:view.option("lineHeight",1.25)}
+  height:Math.max(4,layoutSizer.implicitHeight+(view.lineHeightSetting-1.0)*view.fontSize)
+  Text{id:layoutSizer;visible:false;width:glyph.width;text:glyph.value;textFormat:Text.PlainText;font:glyph.metricsFace;wrapMode:Text.NoWrap;lineHeight:1.0}
+  Text {id:base;visible:!glyph.highlight;width:glyph.width;clip:view.longLine==="wrap"&&measure.advanceWidth>glyph.width+.5;text:glyph.value;textFormat:Text.PlainText;font:glyph.face;wrapMode:Text.NoWrap;elide:view.longLine==="elide"?Text.ElideRight:Text.ElideNone;color:glyph.inkColor;renderType:view.rendering;renderTypeQuality:104;lineHeight:view.safeTextLineHeight}
   readonly property real fill:view.option("wordFill","continuous")==="step"?(progress>=1?1:0):Math.max(0,Math.min(1,progress))
   readonly property real soft:fill>0&&fill<1?Math.min(fill,.3,view.option("wordSoftness",.04)):0
   Item {
-   visible:glyph.highlight;width:Math.max(0,glyph.width*(glyph.fill-glyph.soft));height:glyph.height;clip:true
-   Text {width:glyph.width;text:glyph.value;textFormat:Text.PlainText;font:glyph.face;wrapMode:Text.NoWrap;elide:view.longLine==="elide"?Text.ElideRight:Text.ElideNone;color:glyph.inkColor;renderType:view.rendering;renderTypeQuality:104;lineHeight:view.option("lineHeight",1.25)}
+   visible:glyph.highlight;width:Math.max(0,glyph.width*(glyph.fill-glyph.soft));height:Math.max(glyph.height,layoutSizer.implicitHeight);clip:true
+   Text {width:glyph.width;text:glyph.value;textFormat:Text.PlainText;font:glyph.face;wrapMode:Text.NoWrap;elide:view.longLine==="elide"?Text.ElideRight:Text.ElideNone;color:glyph.inkColor;renderType:view.rendering;renderTypeQuality:104;lineHeight:view.safeTextLineHeight}
   }
   Repeater {model:glyph.highlight&&glyph.soft>0?6:0
    Item {required property int index
     x:Math.max(0,glyph.width*(glyph.fill-glyph.soft))+index*glyph.width*glyph.soft/6
-    width:glyph.width*glyph.soft/6;height:glyph.height;clip:true;opacity:1-(index+.5)/6
-    Text {x:-parent.x;width:glyph.width;text:glyph.value;textFormat:Text.PlainText;font:glyph.face;wrapMode:Text.NoWrap;color:glyph.inkColor;renderType:view.rendering;renderTypeQuality:104;lineHeight:view.option("lineHeight",1.25)}
+    width:glyph.width*glyph.soft/6;height:Math.max(glyph.height,layoutSizer.implicitHeight);clip:true;opacity:1-(index+.5)/6
+    Text {x:-parent.x;width:glyph.width;text:glyph.value;textFormat:Text.PlainText;font:glyph.face;wrapMode:Text.NoWrap;color:glyph.inkColor;renderType:view.rendering;renderTypeQuality:104;lineHeight:view.safeTextLineHeight}
    }
   }
  }
@@ -215,7 +219,7 @@ Item {
   readonly property real centerY:y-timeline.contentY+height/2
   readonly property real fade:view.compact||view.edgeLayer?1:Math.pow(Math.max(0,Math.min(1,view.topFade>0?centerY/view.topFade:1,view.bottomFade>0?(timeline.height-centerY)/view.bottomFade:1)),view.option("fadeStrength",1))
   width:timeline.width
-  height:body.height+(view.desktop?0:view.option("groupSpacing",10))
+  height:Math.max(1,body.height+Math.min(0,view.lineHeightSetting)*view.fontSize*0.6)
   opacity:(view.compact&&(index<view.line||index>=view.line+view.compactLines)?0:stateOpacity)*fade*(selected?1:1-view.originalFocus)
   Behavior on opacity {enabled:view.active&&view.motion;NumberAnimation{duration:view.highlightTime(view.option("highlightDuration",180))}}
   Column {
@@ -297,7 +301,7 @@ Item {
    }
   }
   TapHandler {
-   enabled:view.interactive&&!view.compact&&!view.untimed
+   enabled:view.interactive&&!view.compact&&!view.singleLine&&!view.untimed
    gesturePolicy:TapHandler.DragThreshold
    onTapped:function(eventPoint){
     if(!timeline.moving&&!timeline.dragging&&view.canSeekAt(rowItem.mapToItem(view,eventPoint.position))){
@@ -315,8 +319,8 @@ Item {
   layer.textureSize:Qt.size(Math.ceil(width*view.pixelDensity),Math.ceil(height*view.pixelDensity))
   layer.effect:ShaderEffect {
    property var source
-   property vector4d fading:Qt.vector4d(view.topFade/Math.max(1,view.height),view.bottomFade/Math.max(1,view.height),view.compact?0:view.option("fadeStrength",1),0)
-   property vector4d focusWindow:Qt.vector4d(view.primaryRect.y/Math.max(1,view.height),(view.primaryRect.y+view.primaryRect.height)/Math.max(1,view.height),2/Math.max(1,view.height),view.originalFocus)
+   property vector4d fading:Qt.vector4d(view.topFade/Math.max(1,view.height),view.bottomFade/Math.max(1,view.height),view.compact?0:view.option("fadeStrength",1)*(1-view.originalFocus),0)
+   property vector4d focusWindow:Qt.vector4d((view.primaryRect.y/Math.max(1,view.height))*view.originalFocus,1-(1-(view.primaryRect.y+view.primaryRect.height)/Math.max(1,view.height))*view.originalFocus,(2+18*(1-view.originalFocus))/Math.max(1,view.height),view.originalFocus>.001?1:0)
    fragmentShader:"qrc:/qt/qml/DroidMediaLink/shaders/lyricfocus.frag.qsb"
   }
  ListView {
@@ -330,9 +334,9 @@ Item {
   boundsBehavior:view.option("bounds","bounce")==="stop"?Flickable.StopAtBounds:Flickable.DragAndOvershootBounds
   maximumFlickVelocity:view.option("inertia",2500);flickDeceleration:view.option("deceleration",1800)
   rebound:Transition{NumberAnimation{properties:"x,y";duration:view.motion?view.scrollTime(view.option("bounceDuration",240)):0;easing.type:Easing.OutCubic}}
-  interactive:view.interactive&&!view.compact;flickableDirection:Flickable.VerticalFlick
+  interactive:view.interactive&&!view.compact&&!view.singleLine;flickableDirection:Flickable.VerticalFlick
   function updateBrowseIndex(){
-   if(!userScrolling||view.desktop||view.compact||view.untimed||!count)return
+   if(!userScrolling||view.desktop||view.compact||view.singleLine||view.untimed||!count)return
    const target=contentY+height*view.focusPosition
    let index=indexAt(width/2,target)
    if(index<0)index=indexAt(width/2,target+spacing)
@@ -361,7 +365,7 @@ Item {
   onHeightChanged:Qt.callLater(follow)
   delegate:Line{}
   NumberAnimation{id:scrollMotion;target:timeline;property:"contentY";duration:view.scrollDuration;easing.type:view.easingCurve==="linear"?Easing.Linear:view.easingCurve==="inOutCubic"?Easing.InOutCubic:view.easingCurve==="outQuint"?Easing.OutQuint:Easing.OutCubic}
-  WheelHandler {enabled:view.interactive&&!view.compact;target:null;acceptedDevices:PointerDevice.Mouse
+  WheelHandler {enabled:view.interactive&&!view.compact&&!view.singleLine;target:null;acceptedDevices:PointerDevice.Mouse
    onWheel:function(event){
     const start=timeline.userScrolling&&scrollMotion.running?scrollMotion.to:timeline.contentY
     timeline.manual();timeline.cancelFlick()
@@ -372,7 +376,7 @@ Item {
    }
   }
   Timer{id:resumeFollow;interval:view.option("recoveryDelay",2400);onTriggered:view.recover()}
-  ScrollBar.vertical:ScrollBar{visible:view.interactive&&!view.compact;policy:ScrollBar.AsNeeded;implicitWidth:4;background:Item{}
+  ScrollBar.vertical:ScrollBar{visible:view.interactive&&!view.compact&&!view.singleLine;policy:ScrollBar.AsNeeded;implicitWidth:4;background:Item{}
  contentItem:Rectangle{radius:2;color:view.inactiveColor;opacity:.25}}
  }
  }
@@ -382,7 +386,7 @@ Item {
   anchors.right:parent.right;anchors.bottom:parent.bottom;anchors.rightMargin:12;anchors.bottomMargin:Math.min(14,view.height*.07)
   readonly property real timestamp:timeline.browseIndex>=0&&timeline.browseIndex<view.rows.length?view.rows[timeline.browseIndex].time:-1
   readonly property real duration:Math.max(1,Number(view.controller?.duration)||0,view.rows.length?(view.rows[view.rows.length-1].end||view.rows[view.rows.length-1].time):0)
-  opacity:timeline.userScrolling&&timestamp>=0&&!view.desktop&&!view.compact?1:0
+  opacity:timeline.userScrolling&&timestamp>=0&&!view.desktop&&!view.compact&&!view.singleLine?1:0
   visible:opacity>0
   Behavior on opacity{enabled:view.motion;NumberAnimation{duration:view.highlightTime(160)}}
   color:view.light?"#d9ffffff":"#c9202635";radius:13

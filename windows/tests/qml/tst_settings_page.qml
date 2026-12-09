@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtTest
-import "../../qml"
+import "../../qml/settings"
 
 Item {
     width: 780; height: 720

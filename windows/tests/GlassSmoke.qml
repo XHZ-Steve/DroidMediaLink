@@ -1,5 +1,5 @@
 import QtQuick
-import "../qml"
+import "../qml/components"
 Window {
     id: window
     width: 900; height: 620; visible: true; color: "#121923"

@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import "../../qml" as UI
+import "../../qml/home" as UI
 Item {
     id:host;width:900;height:620
     QtObject {
@@ -24,35 +24,84 @@ Item {
     UI.NowPlayingCanvas{id:canvas;anchors.fill:parent;controller:controller;settingsRevision:controller.revision;motion:true}
     TestCase {
         name:"NowPlayingLayouts";when:windowShown
-        function init(){const clean=Object.assign({},controller.values);Object.keys(clean).forEach(function(key){if(key.indexOf("home/layouts/")===0)delete clean[key]});controller.values=clean;controller.revision++;controller.title="TEST album title";controller.artist="TEST artist";controller.appName="TEST player";controller.setSetting("home/layout",0);wait(550)}
+        function init(){const clean=Object.assign({},controller.values);Object.keys(clean).forEach(function(key){if(key.indexOf("home/layouts/")===0)delete clean[key]});controller.values=clean;controller.revision++;controller.title="TEST album title";controller.artist="TEST artist";controller.appName="TEST player";controller.setSetting("home/layout",0);tryCompare(canvas,"changingLayout",false,1500)}
+        function cleanup(){tryVerify(function(){return canvas.localMode===-1&&!canvas.changingLayout},1500)}
         function test_cover_cycles_three_persistent_modes(){
-            const cover=findChild(canvas,"heroArtwork");const control=findChild(canvas,"coverLayoutSwitch");const lyrics=findChild(canvas,"homeLyrics")
-            verify(cover);verify(control);verify(lyrics);compare(canvas.mode,0);compare(findChild(lyrics,"compactHomeLyrics").compact,true)
+            const cover=findChild(canvas,"heroArtwork");const control=findChild(canvas,"coverLayoutSwitch");const lyrics=findChild(canvas,"homeLyrics");const view=findChild(lyrics,"homeLyricView")
+            verify(cover);verify(control);verify(lyrics);verify(view);compare(canvas.mode,0);compare(view.singleLine,true);compare(view.originalFocus,1)
             const centered=cover.x+cover.width/2;verify(Math.abs(centered-canvas.width/2)<1)
-            mouseClick(control,control.width/2,control.height/2);compare(controller.values["home/layout"],1);tryCompare(canvas,"mode",1);wait(520)
+            mouseClick(control,control.width/2,control.height/2);tryCompare(canvas,"mode",1);tryVerify(function(){return controller.values["home/layout"]===1},1500);tryCompare(canvas,"changingLayout",false,1500)
             compare(lyrics.visible,false);compare(controller.values.showLyrics,true)
-            mouseClick(control,control.width/2,control.height/2);tryCompare(canvas,"mode",2);wait(520)
-            compare(findChild(lyrics,"expandedHomeLyrics").compact,false);compare(lyrics.visible,true)
-            mouseClick(control,control.width/2,control.height/2);tryCompare(canvas,"mode",0);wait(520)
+            mouseClick(control,control.width/2,control.height/2);tryCompare(canvas,"mode",2);tryVerify(function(){return controller.values["home/layout"]===2},1500);tryCompare(canvas,"changingLayout",false,1500)
+            compare(view.singleLine,false);compare(view.originalFocus,0);compare(lyrics.visible,true)
+            mouseClick(control,control.width/2,control.height/2);tryCompare(canvas,"mode",0);tryVerify(function(){return controller.values["home/layout"]===0},1500);tryCompare(canvas,"changingLayout",false,1500)
+            compare(view.singleLine,true);compare(view.originalFocus,1)
             tryVerify(function(){return Math.abs(cover.x+cover.width/2-canvas.width/2)<1},1500,"Cover must settle at canvas center")
         }
-        function test_returning_lyric_moves_immediately_and_crossfades(){
+        function test_click_starts_motion_same_frame(){
+            const control=findChild(canvas,"coverLayoutSwitch"),lyrics=findChild(canvas,"homeLyrics"),view=findChild(lyrics,"homeLyricView")
+            verify(control);verify(lyrics);verify(view)
+            mouseClick(control,control.width/2,control.height/2)
+            verify(canvas.changingLayout===true,"Cover click must start layout motion immediately")
+            tryVerify(function(){return canvas.transitionProgress>0&&canvas.transitionProgress<1},60,"Layout transition must advance immediately")
+            verify(view.visible===true&&lyrics.opacity>0&&lyrics.opacity<1,"Single-line lyrics must fade out smoothly from mode 0 to mode 1")
+            // Clicking again mid-transition must immediately advance mode without waiting or twitching
+            const xBefore=findChild(canvas,"heroArtwork").x
+            mouseClick(control,control.width/2,control.height/2)
+            compare(canvas.mode,2)
+            verify(canvas.changingLayout===true)
+            verify(Math.abs(findChild(canvas,"heroArtwork").x-xBefore)<.01,"Mid-flight click must not cause position jump")
+            tryCompare(canvas,"changingLayout",false,1500)
+            tryVerify(function(){return controller.values["home/layout"]===2},1500)
+            // After persistLayout settles, mode must remain stable with no spurious reverse animation
+            wait(120)
+            compare(canvas.mode,2)
+            compare(canvas.changingLayout,false)
+        }
+        function test_artwork_right_click_requests_menu_without_switching_layout(){
+            const control=findChild(canvas,"coverLayoutSwitch")
+            verify(control)
+            let requested=0
+            function handler(item,x,y){++requested}
+            canvas.artworkMenuRequested.connect(handler)
+            mouseClick(control,control.width/2,control.height/2,Qt.RightButton)
+            tryVerify(function(){return requested===1},500)
+            canvas.artworkMenuRequested.disconnect(handler)
+            compare(canvas.mode,0)
+            compare(canvas.changingLayout,false)
+        }
+        function test_returning_lyric_uses_single_masked_view(){
+            controller.lyrics=[{time:1000,end:5000,text:"短歌词"},{time:5000,end:9000,text:"下一句"}]
             controller.setSetting("home/layout",2);tryCompare(canvas,"changingLayout",false,1500)
-            const expanded=findChild(canvas,"expandedHomeLyrics"),compact=findChild(canvas,"compactHomeLyrics"),morph=findChild(canvas,"originalLyricMorph")
+            const view=findChild(canvas,"homeLyricView")
+            verify(view)
+            verify(findChild(canvas,"compactHomeLyrics")===null,"Must not create a second lyric view")
+            verify(findChild(canvas,"originalLyricMorph")===null,"Must not create a separate morph overlay")
             const cover=findChild(canvas,"heroArtwork"),startX=cover.x
+            compare(view.originalFocus,0)
+            const startLyricX=view.mapToItem(canvas,view.primaryRect.x,view.primaryRect.y).x
             canvas.nextLayout()
             tryVerify(function(){return canvas.changingLayout&&canvas.transitionProgress>0},250)
-            verify(canvas.lyricFocus>0,"Focus and layout must run concurrently")
-            tryVerify(function(){return Math.abs(cover.x-startX)>.01},350)
-            tryVerify(function(){return compact.opacity>0&&compact.opacity<1&&morph.opacity>0&&morph.opacity<1},700)
-            verify(expanded.opacity<.01)
-            tryCompare(canvas,"changingLayout",false,1000);compare(compact.opacity,1)
+            verify(view.originalFocus>0&&view.originalFocus<1,"Focus mask must close smoothly onto the current line")
+            let minX=startLyricX,lastX=startLyricX
+            for(let f=0;f<24&&canvas.changingLayout;f++){
+                const curX=view.mapToItem(canvas,view.primaryRect.x,view.primaryRect.y).x
+                verify(curX<=lastX+0.5,"Returning lyric must not bounce back right mid-flight: cur="+curX+" last="+lastX)
+                lastX=curX;if(curX<minX)minX=curX
+                wait(16)
+            }
+            tryCompare(canvas,"changingLayout",false,1500)
+            const endLyricX=view.mapToItem(canvas,view.primaryRect.x,view.primaryRect.y).x
+            verify(minX>=endLyricX-1.5,"Returning lyric must not overshoot past its resting position: min="+minX+" end="+endLyricX)
+            compare(view.originalFocus,1)
+            compare(view.singleLine,true)
+            controller.lyrics=[{time:1000,end:5000,text:"TEST first lyric"},{time:5000,end:9000,text:"TEST next lyric"}]
         }
         function test_geometry_interpolates_between_modes(){
             const cover=findChild(canvas,"heroArtwork");const x=cover.x
             controller.setSetting("home/layout",2);wait(50)
             const during=cover.x;verify(Math.abs(during-x)<canvas.width*.5)
-            wait(500);verify(Math.abs(cover.x-x)>10)
+            tryCompare(canvas,"changingLayout",false,1500);verify(Math.abs(cover.x-x)>10)
         }
         function test_all_surfaces_share_motion_clock(){
             const cover=findChild(canvas,"heroArtwork"),metadata=findChild(canvas,"trackMetadata"),title=findChild(canvas,"trackTitle")
@@ -60,10 +109,10 @@ Item {
                 canvas.nextLayout();tryVerify(function(){return canvas.transitionProgress>0&&canvas.transitionProgress<1})
                 for(let frame=0;frame<24;frame++){
                     const from=canvas.fromGeometry,to=canvas.toGeometry,p=canvas.transitionProgress
-                    const outward=to.cover.x<from.cover.x,travel=Math.abs(to.cover.x-from.cover.x)>1?(outward?1-Math.pow(1-p,6):Math.pow(p,6)):p
+                    const outward=to.cover.x<from.cover.x,travel=Math.abs(to.cover.x-from.cover.x)>1?canvas.coverTravel(p,outward):p
                     verify(Math.abs(cover.x-(from.cover.x+(to.cover.x-from.cover.x)*travel))<.01)
                     verify(Math.abs(metadata.x-(from.metadata.x+(to.metadata.x-from.metadata.x)*p))<.01)
-                    const vertical=Math.abs(to.cover.x-from.cover.x)>1?(outward?Math.pow(p,3):1-Math.pow(1-p,3)):p
+                    const vertical=Math.abs(to.cover.x-from.cover.x)>1?canvas.metadataVertical(p,outward):p
                     const tx=from.titleX+(to.titleX-from.titleX)*travel
                     const clearance=Math.max(0,Math.min(1,(tx-cover.x-cover.width)/32)),released=clearance*clearance*(3-2*clearance)
                     const y=from.metadata.y+(to.metadata.y-from.metadata.y)*vertical
@@ -107,7 +156,7 @@ Item {
         function test_narrow_lyrics_remain_centered_and_focused(){
             host.width=520;host.height=520;controller.setSetting("home/layout",2)
             tryCompare(canvas,"changingLayout",false,1500)
-            const lyrics=findChild(canvas,"expandedHomeLyrics"),timeline=findChild(lyrics,"lyricTimeline")
+            const lyrics=findChild(canvas,"homeLyricView"),timeline=findChild(lyrics,"lyricTimeline")
             compare(lyrics.alignment,"center")
             tryVerify(function(){return timeline.itemAtIndex(controller.currentLine)!==null})
             lyrics.recover();wait(550)
@@ -129,7 +178,7 @@ Item {
         function test_title_and_lyric_ink_share_left_edge(){
             controller.setSetting("home/layout",2);controller.setSetting("home/layouts/2/alignment","left")
             controller.setSetting("lyrics/wordGlow",true);wait(550)
-            const title=findChild(canvas,"trackTitle"),view=findChild(canvas,"expandedHomeLyrics"),timeline=findChild(view,"lyricTimeline")
+            const title=findChild(canvas,"trackTitle"),view=findChild(canvas,"homeLyricView"),timeline=findChild(view,"lyricTimeline")
             tryVerify(function(){return timeline.itemAtIndex(0)!==null})
             verify(view.inkOverhang>0)
             compare(timeline.parent.x,-view.inkOverhang)
@@ -140,31 +189,58 @@ Item {
             verify(Math.abs(glyph.mapToItem(canvas,0,0).x-title.mapToItem(canvas,0,0).x)<1)
         }
         function test_alignment_presets_share_transition_clock(){
-            controller.setSetting("home/layout",2);controller.setSetting("home/layouts/2/alignment","left");wait(550)
-            const title=findChild(canvas,"trackTitle"),view=findChild(canvas,"expandedHomeLyrics")
+            controller.setSetting("home/layout",2);controller.setSetting("home/layouts/2/alignment","left");tryCompare(canvas,"changingLayout",false,1500)
+            const title=findChild(canvas,"trackTitle"),view=findChild(canvas,"homeLyricView")
             const before=title.mapToItem(canvas,0,0).x
             controller.setSetting("home/layouts/2/alignment","right")
             verify(Math.abs(title.mapToItem(canvas,0,0).x-before)<1,"Preset must not jump before animation starts")
             wait(70);verify(canvas.changingLayout)
             verify(Math.abs(view.alignmentPosition-(1-canvas.textAlignment)/2)<.001)
-            wait(400);compare(view.alignmentPosition,1)
-            controller.setSetting("home/layouts/2/alignment","left");wait(400)
+            tryCompare(canvas,"changingLayout",false,1500);compare(view.alignmentPosition,1)
+            controller.setSetting("home/layouts/2/alignment","left");tryCompare(canvas,"changingLayout",false,1500)
         }
         function test_layout_offsets_are_persistent_and_animated(){
-            controller.setSetting("home/layout",2);wait(550)
+            controller.setSetting("home/layout",2);tryCompare(canvas,"changingLayout",false,1500)
             const cover=findChild(canvas,"heroArtwork"),meta=findChild(canvas,"trackMetadata")
             const initial=cover.x,initialY=meta.y
             controller.setSetting("home/layouts/2/coverX",18)
             controller.setSetting("home/layouts/2/titleY",14)
             wait(45);verify(canvas.changingLayout);verify(Math.abs(cover.x-initial)<18)
-            wait(450);verify(Math.abs(cover.x-initial-18)<1);verify(Math.abs(meta.y-initialY-14)<1)
-            controller.setSetting("home/layout",0);wait(400)
+            tryCompare(canvas,"changingLayout",false,1500);verify(Math.abs(cover.x-initial-18)<1);verify(Math.abs(meta.y-initialY-14)<1)
+            controller.setSetting("home/layout",0);tryCompare(canvas,"changingLayout",false,1500)
             verify(Math.abs(cover.x+cover.width/2-canvas.width/2)<1)
             const x=titlePosition()
-            controller.setSetting("home/layouts/0/titleX",18);wait(450)
+            controller.setSetting("home/layouts/0/titleX",18);tryCompare(canvas,"changingLayout",false,1500)
             verify(Math.abs(titlePosition()-x-18)<1,"Full-width layout must honor horizontal title offset")
             controller.setSetting("home/layouts/0/titleX",0)
             controller.setSetting("home/layouts/2/coverX",0);controller.setSetting("home/layouts/2/titleY",0)
+        }
+        function test_layout_element_and_overall_scales(){
+            controller.setSetting("home/layout",0);tryCompare(canvas,"changingLayout",false,1500)
+            const cover=findChild(canvas,"heroArtwork"),title=findChild(canvas,"trackTitle"),view=findChild(canvas,"homeLyricView")
+            const baseCoverW=cover.width,baseTitlePx=title.font.pixelSize,baseLyricScale=view.scale
+            controller.setSetting("home/layouts/0/coverScale",0.7);tryCompare(canvas,"changingLayout",false,1500)
+            verify(cover.width<baseCoverW-10,"coverScale must resize artwork")
+            controller.setSetting("home/layouts/0/titleScale",1.4);tryCompare(canvas,"changingLayout",false,1500)
+            verify(title.font.pixelSize>baseTitlePx+4,"titleScale must resize title")
+            controller.setSetting("home/layouts/0/lyricsScale",1.3);tryCompare(canvas,"changingLayout",false,1500)
+            verify(view.scale>baseLyricScale*1.2,"lyricsScale must resize lyrics")
+            controller.setSetting("home/layouts/0/coverScale",1.0)
+            controller.setSetting("home/layouts/0/titleScale",1.0)
+            controller.setSetting("home/layouts/0/lyricsScale",1.0)
+            controller.setSetting("home/layouts/0/overallScale",0.75);tryCompare(canvas,"changingLayout",false,1500)
+            verify(cover.width<baseCoverW-10,"overallScale must scale artwork")
+            verify(title.font.pixelSize<baseTitlePx-2,"overallScale must scale title")
+            verify(view.scale<baseLyricScale*0.85,"overallScale must scale lyrics")
+            // Switching between layouts with different title scales must tween smoothly
+            controller.setSetting("home/layouts/0/overallScale",1.0)
+            controller.setSetting("home/layouts/0/titleScale",1.4);tryCompare(canvas,"changingLayout",false,1500)
+            controller.setSetting("home/layouts/1/titleScale",1.0)
+            canvas.nextLayout()
+            tryVerify(function(){return canvas.changingLayout&&canvas.transitionProgress>0&&canvas.transitionProgress<1},200)
+            verify(title.scale>1.02&&title.scale<1.42,"Title scale must tween smoothly across layout switch: scale="+title.scale)
+            tryCompare(canvas,"changingLayout",false,1500)
+            verify(Math.abs(title.scale-1.0)<.001,"Title visual scale must settle to 1.0")
         }
         function titlePosition(){return findChild(canvas,"trackTitle").mapToItem(canvas,0,0).x}
         function test_loading_feedback_fades_and_lyrics_enter(){

@@ -1,6 +1,6 @@
 import QtQuick
 import QtTest
-import "../../qml" as UI
+import "../../qml/home" as UI
 Item {
     id:host;width:740;height:480
     QtObject {

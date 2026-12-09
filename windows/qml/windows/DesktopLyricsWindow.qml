@@ -1,9 +1,11 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
-import "Motion.js" as Motion
 import QtQuick.Layouts
-import "Icons.js" as Icons
+import "../components"
+import "../home"
+import "../components/Motion.js" as Motion
+import "../components/Icons.js" as Icons
 Window {
  id:window;objectName:"desktop";transientParent:null
  required property var controller
@@ -80,10 +82,20 @@ Window {
    light:window.pref("light",false);liquid:window.pref("appearance/style","liquid")==="liquid";motion:window.motion;motionRate:window.interfaceRate
   }
  }
- Item {id:bar;anchors.horizontalCenter:parent.horizontalCenter;y:6;width:Math.min(window.width-24,560);height:42;z:10
+ Item {id:bar;objectName:"desktopLyricsBar";anchors.horizontalCenter:parent.horizontalCenter;y:6;width:Math.min(window.width-24,560);height:42;z:10
   visible:opacity>0;opacity:window.controlsVisible?1:0;Behavior on opacity{NumberAnimation{duration:window.motion?Motion.duration(160,window.interfaceRate):0}}
   Rectangle{id:barBackdrop;anchors.fill:parent;visible:false;gradient:Gradient{GradientStop{position:0;color:"#344354"}GradientStop{position:1;color:"#1b2637"}}}
   GlassMaterial {anchors.fill:parent;sourceItem:barBackdrop;motion:window.motion;motionRate:window.glassRate;cornerRadius:13;dark:true;active:window.visible&&bar.visible;glassEnabled:window.pref("appearance/style","liquid")==="liquid";tintColor:"#233044";tintStrength:.25;fallbackColor:"#db253144"}
+  HoverHandler{enabled:!window.clickThrough;cursorShape:barDrag.active?Qt.ClosedHandCursor:Qt.OpenHandCursor}
+  DragHandler {
+   id:barDrag
+   target:null
+   enabled:!window.clickThrough&&bar.visible
+   acceptedButtons:Qt.LeftButton
+   dragThreshold:4
+   grabPermissions:PointerHandler.CanTakeOverFromItems|PointerHandler.CanTakeOverFromHandlersOfSameType|PointerHandler.ApprovesTakeOverByAnything
+   onActiveChanged:if(active)Qt.callLater(function(){window.startSystemMove()})
+  }
   RowLayout {anchors.fill:parent;anchors.margins:4;spacing:window.width<360?2:4
    EditButton{visible:window.width>=460;text:"-";Accessible.name:qsTr("Decrease font size");onClicked:window.controller.setSetting("desktopLyrics/fontSize",Math.max(16,window.pref("desktopLyrics/fontSize",36)-2))}
    Label{visible:window.width>=460;text:String(window.pref("desktopLyrics/fontSize",36));color:"#eef2f5";horizontalAlignment:Text.AlignHCenter;Layout.preferredWidth:24;font.pixelSize:13}

@@ -326,6 +326,8 @@
         </message>
     <message><source>Preset limit reached</source><translation>预设数量已达上限</translation></message>
     <message><source>Phone did not apply the volume change</source><translation>手机未能应用音量调整</translation></message>
+    <message><source>Cover saved</source><translation>封面已保存</translation></message>
+    <message><source>Could not save cover</source><translation>无法保存封面</translation></message>
 </context>
 <context>
     <name>CoverArtwork</name>
@@ -855,6 +857,18 @@
 <message><source>Download and install %1? The application will close during installation.</source><translation>下载并安装 %1？安装期间应用将关闭。</translation></message>
 <message><source>Checking for updates</source><translation>正在检查更新</translation></message>
 <message><source>Downloading update</source><translation>正在下载更新</translation></message>
+<message><source>View cover</source><translation>查看封面</translation></message>
+<message><source>Save cover</source><translation>保存封面</translation></message>
+<message><source>Images</source><translation>图片</translation></message>
+<message><source>Cover</source><translation>封面</translation></message>
+<message><source>Taskbar capsule</source><translation>任务栏胶囊</translation></message>
+<message><source>Unlock position</source><translation>解锁位置</translation></message>
+<message><source>Lock position</source><translation>锁定位置</translation></message>
+<message><source>Anchor left</source><translation>锚点：左侧</translation></message>
+<message><source>Anchor center</source><translation>锚点：居中</translation></message>
+<message><source>Anchor right</source><translation>锚点：右侧</translation></message>
+<message><source>Reset position</source><translation>重置位置</translation></message>
+<message><source>Hide capsule</source><translation>隐藏胶囊</translation></message>
 </context>
 <context>
     <name>NowPlayingCanvas</name>
@@ -2218,6 +2232,10 @@
     <message><source>Album focus positioning</source><translation>专辑聚焦布局位置</translation></message>
     <message><source>Expanded artwork positioning</source><translation>展开封面布局位置</translation></message>
     <message><source>Expanded lyrics positioning</source><translation>展开歌词布局位置</translation></message>
+    <message><source>Overall scale</source><translation>整体大小缩放</translation></message>
+    <message><source>Artwork size</source><translation>封面大小</translation></message>
+    <message><source>Title size</source><translation>标题大小</translation></message>
+    <message><source>Lyrics size</source><translation>歌词大小</translation></message>
     <message><source>Title and lyrics alignment</source><translation>标题与歌词对齐</translation></message>
     <message><source>Title and lyrics left aligned</source><translation>标题歌词左靠齐</translation></message>
     <message><source>Title and lyrics centered</source><translation>标题歌词居中</translation></message>
@@ -2249,6 +2267,16 @@
     <message><source>Hide title parentheses</source><translation>隐藏标题括号及内容</translation></message>
     <message><source>Scale interface with window</source><translation>随窗口等比缩放界面</translation></message>
     <message><source>Window background opacity</source><translation>主窗口背景不透明度</translation></message>
+    <message><source>Taskbar capsule</source><translation>任务栏胶囊</translation></message>
+    <message><source>Taskbar capsule anchor</source><translation>任务栏胶囊锚点</translation></message>
+    <message><source>Left</source><translation>左侧</translation></message>
+    <message><source>Center</source><translation>居中</translation></message>
+    <message><source>Right</source><translation>右侧</translation></message>
+    <message><source>Taskbar capsule X offset</source><translation>任务栏胶囊 X 偏移</translation></message>
+    <message><source>Taskbar capsule Y offset</source><translation>任务栏胶囊 Y 偏移</translation></message>
+    <message><source>Lock taskbar capsule position</source><translation>锁定任务栏胶囊位置</translation></message>
+    <message><source>Reset taskbar capsule position</source><translation>恢复默认位置</translation></message>
+    <message><source>Reset</source><translation>恢复</translation></message>
 </context>
 <context>
     <name>SettingsPage</name>
