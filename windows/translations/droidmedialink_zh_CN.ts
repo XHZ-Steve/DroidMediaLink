@@ -2287,6 +2287,11 @@
     <message><source>Translation mode</source><translation>翻译模式</translation></message>
     <message><source>Single-line mode</source><translation>单行模式</translation></message>
     <message><source>Taskbar capsule long lyric handling</source><translation>任务栏胶囊长句处理</translation></message>
+    <message><source>Hide in fullscreen and borderless fullscreen</source><translation>全屏与窗口化全屏时隐藏</translation></message>
+    <message><source>Limit taskbar capsule frame rate</source><translation>限制任务栏胶囊帧率</translation></message>
+    <message><source>Taskbar capsule max FPS</source><translation>任务栏胶囊最大帧率</translation></message>
+    <message><source>Taskbar capsule performance mode</source><translation>任务栏胶囊性能模式</translation></message>
+    <message><source>Disable animations and use character-by-character lyric scrolling to reduce GPU usage.</source><translation>禁用动画并将歌词滚动改为逐字符步进，最大限度降低 GPU 占用。</translation></message>
     <message><source>Lock taskbar capsule position</source><translation>锁定任务栏胶囊位置</translation></message>
     <message><source>Reset taskbar capsule position</source><translation>恢复默认位置</translation></message>
     <message><source>Reset</source><translation>恢复</translation></message>

@@ -29,6 +29,7 @@ class Bridge : public QObject {
  Q_PROPERTY(QString album READ album NOTIFY changed)
  Q_PROPERTY(QString appName READ appName NOTIFY changed)
  Q_PROPERTY(QString artwork READ artwork NOTIFY changed)
+ Q_PROPERTY(QString phoneArtwork READ phoneArtwork NOTIFY changed)
  Q_PROPERTY(qint64 duration READ duration NOTIFY changed)
  Q_PROPERTY(qint64 position READ position NOTIFY progressChanged)
  Q_PROPERTY(bool playing READ playing NOTIFY changed)
@@ -89,7 +90,7 @@ public:
  QString artist()const{return m_media.value("artist").toString();}
  QString album()const{return m_media.value("album").toString();}
  QString appName()const{return m_media.value("appName").toString();}
- QString artwork()const{return m_artwork;} QString accent()const{return m_accent;}
+ QString artwork()const{return m_artwork;} QString phoneArtwork()const{return !m_phoneArtwork.isEmpty()?m_phoneArtwork:m_artwork;} QString accent()const{return m_accent;}
  QString ambientPrimary()const{return m_coverPalette.primary.name();}
  QString ambientSecondary()const{return m_coverPalette.secondary.name();}
  QString ambientDeep()const{return m_coverPalette.deep.name();}

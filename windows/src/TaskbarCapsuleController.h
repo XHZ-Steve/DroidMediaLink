@@ -23,6 +23,7 @@ class TaskbarCapsuleController : public QObject,
     Q_PROPERTY(QString anchor READ anchor WRITE setAnchor NOTIFY layoutChanged)
     Q_PROPERTY(int offsetX READ offsetX WRITE setOffsetX NOTIFY layoutChanged)
     Q_PROPERTY(int offsetY READ offsetY WRITE setOffsetY NOTIFY layoutChanged)
+    Q_PROPERTY(bool hideOnFullscreen READ hideOnFullscreen WRITE setHideOnFullscreen NOTIFY hideOnFullscreenChanged)
     Q_PROPERTY(bool systemUsesLightTheme READ systemUsesLightTheme NOTIFY themeChanged)
     Q_PROPERTY(bool shouldAutoHide READ shouldAutoHide NOTIFY autoHideChanged)
     Q_PROPERTY(bool dragging READ dragging NOTIFY draggingChanged)
@@ -46,6 +47,9 @@ public:
     int offsetY() const { return m_offsetY; }
     void setOffsetY(int offsetY);
 
+    bool hideOnFullscreen() const { return m_hideOnFullscreen; }
+    void setHideOnFullscreen(bool hideOnFullscreen);
+
     bool systemUsesLightTheme() const { return m_systemUsesLightTheme; }
     bool shouldAutoHide() const { return m_shouldAutoHide; }
     bool dragging() const { return m_dragging; }
@@ -67,6 +71,7 @@ signals:
     void windowChanged();
     void activeChanged();
     void layoutChanged();
+    void hideOnFullscreenChanged();
     void themeChanged();
     void autoHideChanged();
     void draggingChanged();
@@ -98,6 +103,7 @@ private:
     QString m_anchor = QStringLiteral("left");
     int m_offsetX = 0;
     int m_offsetY = 0;
+    bool m_hideOnFullscreen = true;
     bool m_systemUsesLightTheme = false;
     bool m_shouldAutoHide = false;
     bool m_dragging = false;

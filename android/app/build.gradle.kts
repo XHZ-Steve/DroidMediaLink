@@ -2,7 +2,7 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.android"); id(
 android {
  namespace = "org.droidmedialink.android"
  compileSdk = 36
- defaultConfig { applicationId = "org.droidmedialink.android"; minSdk = 26; targetSdk = 36; versionCode = 6; versionName = "1.3.0"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
+ defaultConfig { applicationId = "org.droidmedialink.android"; minSdk = 26; targetSdk = 36; versionCode = 7; versionName = "1.3.1"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
  signingConfigs {
   val keyPath = providers.environmentVariable("DML_ANDROID_KEYSTORE").orNull
   if(keyPath != null) create("release") {

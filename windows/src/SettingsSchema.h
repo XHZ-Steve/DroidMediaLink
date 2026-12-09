@@ -108,10 +108,14 @@ inline QVariantList descriptors(){
   QVariantMap{{"label",QCoreApplication::translate("Settings","Translation mode")},{"value","translation"}},
   QVariantMap{{"label",QCoreApplication::translate("Settings","Single-line mode")},{"value","single"}}});
  S("taskbarCapsule/longLine","Taskbar capsule long lyric handling",2,4,"enum","scroll",0,1,1,options({"scroll","shrink","elide"}));
+ S("taskbarCapsule/hideOnFullscreen","Hide in fullscreen and borderless fullscreen",2,4,"bool",true);
+ S("taskbarCapsule/fpsLimitEnabled","Limit taskbar capsule frame rate",2,4,"bool",true);
+ S("taskbarCapsule/fpsLimit","Taskbar capsule max FPS",2,4,"int",60,15,120,5);
+ S("taskbarCapsule/performanceMode","Taskbar capsule performance mode",2,4,"bool",false,0,1,1,{},false,QCoreApplication::translate("Settings","Disable animations and use character-by-character lyric scrolling to reduce GPU usage."));
  S("taskbarCapsule/locked","Lock taskbar capsule position",2,4,"bool",true);
  {auto row=out.takeLast().toMap();row["hidden"]=true;out<<row;}
  action("resetTaskbarCapsule","Reset taskbar capsule position",2,4,QT_TRANSLATE_NOOP("Settings","Reset"));
- for(int i=out.size()-11;i<out.size();++i){auto row=out[i].toMap();row["tags"]="taskbar capsule widget width height offset anchor position lyrics longLine 任务栏 胶囊 悬浮 宽度 高度 偏移 锚点 位置 歌词 长句";out[i]=row;}
+ for(int i=out.size()-15;i<out.size();++i){auto row=out[i].toMap();row["tags"]="taskbar capsule widget width height offset anchor position lyrics longLine fps performance fullscreen borderless 任务栏 胶囊 悬浮 宽度 高度 偏移 锚点 位置 歌词 长句 帧率 性能 全屏 窗口化全屏";out[i]=row;}
  S("desktopLyrics/inactiveColor","Inactive lyric color",3,3,"color","#b3fff6e9",0,1,1,{},true);
  S("desktopLyrics/background","Desktop lyric background",3,3,"bool",false);
  S("desktopLyrics/opacity","Desktop lyric opacity",3,3,"number",1,.1,1,.05);

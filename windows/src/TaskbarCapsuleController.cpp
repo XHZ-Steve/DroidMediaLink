@@ -105,7 +105,7 @@ QScreen *screenForMonitor(HMONITOR monitor) {
 
 TaskbarCapsuleController::TaskbarCapsuleController(QObject *parent) : QObject(parent) {
     m_taskbarCreatedMsg = RegisterWindowMessageW(L"TaskbarCreated");
-    m_pollTimer.setInterval(250);
+    m_pollTimer.setInterval(500);
     connect(&m_pollTimer, &QTimer::timeout, this, [this]() {
         if (!m_active)
             return;
@@ -217,6 +217,15 @@ void TaskbarCapsuleController::setOffsetY(int offsetY) {
     emit layoutChanged();
     if (m_complete && m_active && !m_dragging)
         reposition();
+}
+
+void TaskbarCapsuleController::setHideOnFullscreen(bool hideOnFullscreen) {
+    if (m_hideOnFullscreen == hideOnFullscreen)
+        return;
+    m_hideOnFullscreen = hideOnFullscreen;
+    emit hideOnFullscreenChanged();
+    if (m_complete && m_active)
+        refreshVisibilityState();
 }
 
 void TaskbarCapsuleController::componentComplete() {
@@ -543,45 +552,85 @@ void TaskbarCapsuleController::refreshSystemTheme() {
 }
 
 bool TaskbarCapsuleController::isForegroundFullscreen() const {
-    const HWND fg = GetForegroundWindow();
-    if (!fg || fg == GetDesktopWindow() || fg == GetShellWindow() || !IsWindowVisible(fg) || IsIconic(fg) ||
-        isDesktopShellClass(fg))
-        return false;
-    DWORD cloaked = 0;
-    if (SUCCEEDED(DwmGetWindowAttribute(fg, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) && cloaked != 0)
-        return false;
-    if ((GetWindowLongPtrW(fg, GWL_EXSTYLE) & WS_EX_TOOLWINDOW) != 0)
-        return false;
-    DWORD pid = 0;
-    GetWindowThreadProcessId(fg, &pid);
-    if (pid == GetCurrentProcessId() || isDesktopShellProcess(pid))
-        return false;
+    const HWND tray = FindWindowW(L"Shell_TrayWnd", nullptr);
+    const HMONITOR trayMonitor = tray ? MonitorFromWindow(tray, MONITOR_DEFAULTTOPRIMARY) : nullptr;
 
-    QUERY_USER_NOTIFICATION_STATE state = QUNS_ACCEPTS_NOTIFICATIONS;
-    if (SUCCEEDED(SHQueryUserNotificationState(&state))) {
-        if (state == QUNS_RUNNING_D3D_FULL_SCREEN || state == QUNS_PRESENTATION_MODE) {
-            return true;
+    auto isWindowCoveringMonitor = [&](HWND hwnd) -> bool {
+        if (!hwnd || hwnd == GetDesktopWindow() || hwnd == GetShellWindow() || !IsWindowVisible(hwnd) ||
+            IsIconic(hwnd) || isDesktopShellClass(hwnd))
+            return false;
+        DWORD cloaked = 0;
+        if (SUCCEEDED(DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) && cloaked != 0)
+            return false;
+        const LONG_PTR exStyle = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+        if ((exStyle & (WS_EX_TOOLWINDOW | WS_EX_TRANSPARENT)) != 0)
+            return false;
+        DWORD pid = 0;
+        GetWindowThreadProcessId(hwnd, &pid);
+        if (pid == GetCurrentProcessId() || isDesktopShellProcess(pid))
+            return false;
+
+        const HMONITOR winMonitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+        if (trayMonitor && winMonitor != trayMonitor)
+            return false;
+
+        MONITORINFO mi{};
+        mi.cbSize = sizeof(mi);
+        if (!GetMonitorInfoW(winMonitor, &mi))
+            return false;
+
+        RECT rect{};
+        if (FAILED(DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, &rect, sizeof(rect))))
+            GetWindowRect(hwnd, &rect);
+
+        constexpr LONG tol = 2;
+        const bool coversMonitor = rect.left <= mi.rcMonitor.left + tol && rect.top <= mi.rcMonitor.top + tol &&
+                                   rect.right >= mi.rcMonitor.right - tol && rect.bottom >= mi.rcMonitor.bottom - tol;
+        if (!coversMonitor)
+            return false;
+
+        // Distinguish true fullscreen / borderless windowed fullscreen from a normal maximized window
+        // (maximized windows stop at mi.rcWork, leaving the taskbar uncovered).
+        const bool taskbarAtBottomOrSide =
+            (mi.rcWork.bottom < mi.rcMonitor.bottom - 8) || (mi.rcWork.top > mi.rcMonitor.top + 8) ||
+            (mi.rcWork.left > mi.rcMonitor.left + 8) || (mi.rcWork.right < mi.rcMonitor.right - 8);
+        if (taskbarAtBottomOrSide) {
+            const bool coversTaskbar =
+                (mi.rcWork.bottom < mi.rcMonitor.bottom - 8 && rect.bottom > mi.rcWork.bottom + 8) ||
+                (mi.rcWork.top > mi.rcMonitor.top + 8 && rect.top < mi.rcWork.top - 8) ||
+                (mi.rcWork.left > mi.rcMonitor.left + 8 && rect.left < mi.rcWork.left - 8) ||
+                (mi.rcWork.right < mi.rcMonitor.right - 8 && rect.right > mi.rcWork.right + 8);
+            if (!coversTaskbar)
+                return false;
+        }
+        return true;
+    };
+
+    const HWND fg = GetForegroundWindow();
+    if (fg && !isDesktopShellClass(fg)) {
+        DWORD fgPid = 0;
+        GetWindowThreadProcessId(fg, &fgPid);
+        if (fgPid != GetCurrentProcessId() && !isDesktopShellProcess(fgPid)) {
+            QUERY_USER_NOTIFICATION_STATE state = QUNS_ACCEPTS_NOTIFICATIONS;
+            if (SUCCEEDED(SHQueryUserNotificationState(&state))) {
+                if (state == QUNS_RUNNING_D3D_FULL_SCREEN || state == QUNS_PRESENTATION_MODE)
+                    return true;
+            }
+            if (isWindowCoveringMonitor(fg))
+                return true;
         }
     }
 
-    const HMONITOR fgMonitor = MonitorFromWindow(fg, MONITOR_DEFAULTTONEAREST);
-    const HWND tray = FindWindowW(L"Shell_TrayWnd", nullptr);
-    if (tray) {
-        const HMONITOR trayMonitor = MonitorFromWindow(tray, MONITOR_DEFAULTTOPRIMARY);
-        if (fgMonitor != trayMonitor)
-            return false;
+    // Also detect borderless windowed fullscreen windows covering the taskbar monitor even when
+    // another monitor or overlay briefly holds foreground focus.
+    int inspected = 0;
+    for (HWND hwnd = GetTopWindow(nullptr); hwnd && inspected < 48; hwnd = GetWindow(hwnd, GW_HWNDNEXT), ++inspected) {
+        if (hwnd == tray)
+            break;
+        if (isWindowCoveringMonitor(hwnd))
+            return true;
     }
-
-    MONITORINFO mi{};
-    mi.cbSize = sizeof(mi);
-    if (!GetMonitorInfoW(fgMonitor, &mi))
-        return false;
-
-    RECT rect{};
-    if (FAILED(DwmGetWindowAttribute(fg, DWMWA_EXTENDED_FRAME_BOUNDS, &rect, sizeof(rect))))
-        GetWindowRect(fg, &rect);
-    return rect.left <= mi.rcMonitor.left && rect.top <= mi.rcMonitor.top &&
-           rect.right >= mi.rcMonitor.right && rect.bottom >= mi.rcMonitor.bottom;
+    return false;
 }
 
 bool TaskbarCapsuleController::isTaskbarAutoHidden() const {
@@ -613,7 +662,7 @@ bool TaskbarCapsuleController::isTaskbarAutoHidden() const {
 }
 
 void TaskbarCapsuleController::refreshVisibilityState() {
-    const bool hide = isForegroundFullscreen() || isTaskbarAutoHidden();
+    const bool hide = (m_hideOnFullscreen && isForegroundFullscreen()) || isTaskbarAutoHidden();
     if (hide != m_shouldAutoHide) {
         m_shouldAutoHide = hide;
         emit autoHideChanged();
