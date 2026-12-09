@@ -145,22 +145,74 @@ Window {
             elide: Text.ElideRight
         }
 
-        TransportControls {
-            Layout.alignment: Qt.AlignHCenter
-            controller: floating.controller
-            tokens: floating.tokens
-            iconFontFamily: floating.iconFontFamily
-            backdrop: floatingBackdrop
-            water: floating.waterPlayStyle
-            light: floating.light
-            liquid: floating.liquid
-            motion: floating.motion
-            interfaceMotionRate: floating.interfaceMotionRate
-            glassMotionRate: floating.glassMotionRate
-            dockMaterial: floating.dockMaterial
-            backgroundColor: floating.backgroundColor
-            foreground: floating.foreground
-            accent: floating.accent
+        Item {
+            Layout.fillWidth: true
+            implicitHeight: 50
+
+            TransportControls {
+                anchors.centerIn: parent
+                controller: floating.controller
+                tokens: floating.tokens
+                iconFontFamily: floating.iconFontFamily
+                backdrop: floatingBackdrop
+                water: floating.waterPlayStyle
+                light: floating.light
+                liquid: floating.liquid
+                motion: floating.motion
+                interfaceMotionRate: floating.interfaceMotionRate
+                glassMotionRate: floating.glassMotionRate
+                dockMaterial: floating.dockMaterial
+                backgroundColor: floating.backgroundColor
+                foreground: floating.foreground
+                accent: floating.accent
+            }
+
+            ActionButton {
+                id: floatingFavoriteButton
+                objectName: "floatingFavoriteButton"
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                visible: floating.controller && floating.controller.online && floating.controller.commands.indexOf("favorite") >= 0
+                implicitWidth: 36
+                implicitHeight: 36
+                padding: 0
+                tokens: floating.tokens
+                iconFontFamily: floating.iconFontFamily
+                foreground: floating.foreground
+                accent: floating.accent
+                light: floating.light
+                liquid: floating.liquid
+                motion: floating.motion
+                motionRate: floating.interfaceMotionRate
+                hintSource: floatingBackdrop
+                checked: floating.controller.favoriteKnown && floating.controller.favorited
+                text: floating.controller.favoriteKnown && floating.controller.favorited
+                    ? qsTranslate("Main", "Remove from favorites")
+                    : qsTranslate("Main", "Add to favorites")
+                contentItem: Item {
+                    implicitWidth: 18
+                    implicitHeight: 18
+                    Image {
+                        anchors.centerIn: parent
+                        width: 18
+                        height: 18
+                        fillMode: Image.PreserveAspectFit
+                        sourceSize: Qt.size(36, 36)
+                        smooth: true
+                        readonly property string col: encodeURIComponent(floating.light ? floating.foreground.toString() : "#FFFFFF")
+                        source: floatingFavoriteButton.checked
+                            ? "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z' fill='" + col + "'/></svg>"
+                            : "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z' fill='none' stroke='" + col + "' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>"
+                    }
+                }
+                onClicked: {
+                    if (floating.controller.favoritePending) return
+                    floating.controller.command(
+                        "favorite",
+                        floating.controller.favoriteKnown && floating.controller.favorited ? 0 : 1
+                    )
+                }
+            }
         }
     }
 

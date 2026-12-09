@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0 — 2026-12-09
+
+- Add Windows 11 native-style Taskbar Capsule overlay anchored to `Shell_TrayWnd` with hover controls, GPU fade mask, hover title marquee, Lyric Mode (Original / Translation / Single-line), long-line handling, customizable size/offsets, and dedicated Media → Taskbar capsule settings.
+- Add cross-brand Android remote favorite support (3-tier Rating / PlaybackState CustomAction / Notification.Action with icon fill state detection) and synced heart buttons across the main dock, tray popup, floating player, taskbar capsule, and `Ctrl+Shift+F` shortcut with optimistic state protection and pending confirmation lock.
+- Improve home layout switching transitions with unified single-LyricView masking, per-layout element/overall scale controls, smooth title size tweening, and expanded lyric typography ranges including negative line-height.
+- Sanitize NetEase structured JSON credit lines in both parsed and cached lyrics, prefer synced lyrics over untimed fallback across providers, and render untimed lyrics in a dedicated static line-by-line view without focus or seek-on-click.
+- Add cover artwork right-click menu (View cover / Save cover), full-bar floating lyrics drag handle, and updated bilingual README showcases.
+- Windows and Android report 1.3.0, and Android uses build 6.
+
 ## 1.2.0 — 2026-11-19
 
 - Add manual cover search with previews and improved title, artist and edition matching.

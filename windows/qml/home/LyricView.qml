@@ -168,7 +168,7 @@ Item {
   required property var modelData
   required property int index
   readonly property var row:modelData
-  readonly property bool selected:index===view.line&&(view.untimed||view.controller.currentLine>=0)
+  readonly property bool selected:index===view.line&&!view.untimed&&view.controller.currentLine>=0
   readonly property bool past:index<view.line
   function originalTokens(){
    let prefix="",result=[]
@@ -204,7 +204,7 @@ Item {
   readonly property real naturalWidth:Math.max(1,fullMeasure.advanceWidth)
   readonly property real flowWidth:view.longLine==="wrap"?Math.min(layoutWidth,naturalWidth):naturalWidth
   readonly property real scrollViewportWidth:Math.max(1,Math.min(rowItem.width,view.option("maxWidth",view.desktop?1800:1000)))
-  readonly property bool scrolling:view.longLine==="scroll"&&rowItem.naturalWidth*rowItem.visualScale>rowItem.scrollViewportWidth
+  readonly property bool scrolling:!view.untimed&&view.longLine==="scroll"&&rowItem.naturalWidth*rowItem.visualScale>rowItem.scrollViewportWidth
   readonly property real scrollStart:row.words&&row.words.length?row.words[0].time:row.time||0
   readonly property real scrollEnd:row.words&&row.words.length?row.words[row.words.length-1].end:row.end||scrollStart
   readonly property real scrollFraction:scrollEnd>scrollStart?Math.max(0,Math.min(1,(view.timelinePosition-scrollStart)/(scrollEnd-scrollStart))):0
@@ -214,8 +214,8 @@ Item {
   readonly property real scrollOffset:scrolling?scrollDistance*view.scrollCurve(scrollFraction,timingControls):0
   readonly property real sourceWidth:view.longLine==="elide"?Math.min(layoutWidth,naturalWidth):flowWidth
   readonly property color baseColor:selected?view.colorOption("unsungColor",view.inactiveColor):view.untimed?view.textColor:past?view.colorOption("pastColor",view.inactiveColor):view.colorOption("futureColor",view.inactiveColor)
-  readonly property real stateOpacity:selected||view.untimed?view.option("activeOpacity",1):view.line<0?.78:Math.min(1,(past?view.option("pastOpacity",view.desktop?.5:.58):view.inactiveOpacity)+view.option("nearbyEmphasis",.12)/Math.max(1,Math.abs(index-view.line)))
-  readonly property real visualScale:(selected?view.activeScale:view.option("inactiveScale",1))*shrink
+  readonly property real stateOpacity:selected?view.option("activeOpacity",1):view.untimed?.86:view.line<0?.78:Math.min(1,(past?view.option("pastOpacity",view.desktop?.5:.58):view.inactiveOpacity)+view.option("nearbyEmphasis",.12)/Math.max(1,Math.abs(index-view.line)))
+  readonly property real visualScale:(view.untimed?1:selected?view.activeScale:view.option("inactiveScale",1))*shrink
   readonly property real centerY:y-timeline.contentY+height/2
   readonly property real fade:view.compact||view.edgeLayer?1:Math.pow(Math.max(0,Math.min(1,view.topFade>0?centerY/view.topFade:1,view.bottomFade>0?(timeline.height-centerY)/view.bottomFade:1)),view.option("fadeStrength",1))
   width:timeline.width
@@ -319,7 +319,7 @@ Item {
   layer.textureSize:Qt.size(Math.ceil(width*view.pixelDensity),Math.ceil(height*view.pixelDensity))
   layer.effect:ShaderEffect {
    property var source
-   property vector4d fading:Qt.vector4d(view.topFade/Math.max(1,view.height),view.bottomFade/Math.max(1,view.height),view.compact?0:view.option("fadeStrength",1)*(1-view.originalFocus),0)
+   property vector4d fading:Qt.vector4d((view.untimed&&timeline.contentY<=timeline.originY-timeline.topMargin+2?0:view.topFade)/Math.max(1,view.height),view.bottomFade/Math.max(1,view.height),view.compact?0:view.option("fadeStrength",1)*(1-view.originalFocus),0)
    property vector4d focusWindow:Qt.vector4d((view.primaryRect.y/Math.max(1,view.height))*view.originalFocus,1-(1-(view.primaryRect.y+view.primaryRect.height)/Math.max(1,view.height))*view.originalFocus,(2+18*(1-view.originalFocus))/Math.max(1,view.height),view.originalFocus>.001?1:0)
    fragmentShader:"qrc:/qt/qml/DroidMediaLink/shaders/lyricfocus.frag.qsb"
   }
@@ -330,7 +330,7 @@ Item {
   property bool userScrolling:false
   property bool positioned:false
   property int browseIndex:-1
-  topMargin:height;bottomMargin:height
+  topMargin:view.untimed?Math.round(view.fontSize*0.35):height;bottomMargin:view.untimed?Math.round(view.fontSize*1.2):height
   boundsBehavior:view.option("bounds","bounce")==="stop"?Flickable.StopAtBounds:Flickable.DragAndOvershootBounds
   maximumFlickVelocity:view.option("inertia",2500);flickDeceleration:view.option("deceleration",1800)
   rebound:Transition{NumberAnimation{properties:"x,y";duration:view.motion?view.scrollTime(view.option("bounceDuration",240)):0;easing.type:Easing.OutCubic}}
@@ -347,6 +347,10 @@ Item {
   }
   function manual(){scrollMotion.stop();userScrolling=true;resumeFollow.stop();updateBrowseIndex()}
   function follow(){
+   if(view.untimed){
+    if(!positioned&&view.active&&count>0){scrollMotion.stop();contentY=originY-topMargin;positioned=true}
+    return
+   }
    const i=view.line
    if(i<0||i>=count||userScrolling||!view.active||!view.option("autoScroll",true))return
    const row=itemAtIndex(i)
@@ -359,8 +363,8 @@ Item {
    positioned=true
   }
   onMovementStarted:manual()
-  onMovementEnded:resumeFollow.restart()
-  onCountChanged:{currentIndex=-1;browseIndex=-1;Qt.callLater(follow)}
+  onMovementEnded:if(!view.untimed)resumeFollow.restart()
+  onCountChanged:{currentIndex=-1;browseIndex=-1;if(view.untimed)positioned=false;Qt.callLater(follow)}
   onContentYChanged:updateBrowseIndex()
   onHeightChanged:Qt.callLater(follow)
   delegate:Line{}
@@ -372,7 +376,7 @@ Item {
     const delta=(event.pixelDelta.y||event.angleDelta.y/120*view.fontSize*2)*view.option("wheelSensitivity",1.4)
     const target=Math.max(timeline.originY-timeline.topMargin,Math.min(timeline.originY+timeline.contentHeight-timeline.height+timeline.bottomMargin,start-delta))
     scrollMotion.from=timeline.contentY;scrollMotion.to=target;scrollMotion.duration=view.motion?Math.min(view.scrollTime(200),view.scrollDuration):0
-    scrollMotion.start();resumeFollow.restart();event.accepted=true
+    scrollMotion.start();if(!view.untimed)resumeFollow.restart();event.accepted=true
    }
   }
   Timer{id:resumeFollow;interval:view.option("recoveryDelay",2400);onTriggered:view.recover()}
@@ -386,7 +390,7 @@ Item {
   anchors.right:parent.right;anchors.bottom:parent.bottom;anchors.rightMargin:12;anchors.bottomMargin:Math.min(14,view.height*.07)
   readonly property real timestamp:timeline.browseIndex>=0&&timeline.browseIndex<view.rows.length?view.rows[timeline.browseIndex].time:-1
   readonly property real duration:Math.max(1,Number(view.controller?.duration)||0,view.rows.length?(view.rows[view.rows.length-1].end||view.rows[view.rows.length-1].time):0)
-  opacity:timeline.userScrolling&&timestamp>=0&&!view.desktop&&!view.compact&&!view.singleLine?1:0
+  opacity:timeline.userScrolling&&timestamp>=0&&!view.untimed&&!view.desktop&&!view.compact&&!view.singleLine?1:0
   visible:opacity>0
   Behavior on opacity{enabled:view.motion;NumberAnimation{duration:view.highlightTime(160)}}
   color:view.light?"#d9ffffff":"#c9202635";radius:13

@@ -82,7 +82,7 @@ Item {
     readonly property var sectionNames: [
         [qsTr("Language and localization"), qsTr("Startup and exit"), qsTr("Window behavior"), qsTr("Tray and shortcuts")],
         [qsTr("Paired devices"), qsTr("Discovery and pairing"), qsTr("Connection and reconnection"), qsTr("Network and security")],
-        [qsTr("Enhanced cover sources"), qsTr("Playback controls"), qsTr("Windows SMTC"), qsTr("Volume control")],
+        [qsTr("Enhanced cover sources"), qsTr("Playback controls"), qsTr("Windows SMTC"), qsTr("Volume control"), qsTr("Taskbar capsule")],
         [qsTr("Enhanced lyric sources"), qsTr("Automatic matching"), qsTr("Main lyrics"), qsTr("Desktop lyrics"), qsTr("Animation and sync"), qsTr("Translation and romanization"), qsTr("Style presets")],
         [qsTr("Theme and colors"), qsTr("Ambient background"), qsTr("Glass material"), qsTr("Fonts and motion"), qsTr("Animation speed"), qsTr("Settings groups")],
         [qsTr("Performance and rendering"), qsTr("Cache and data"), qsTr("Updates"), qsTr("Logs and diagnostics")]
@@ -90,7 +90,7 @@ Item {
     readonly property var groupKeywords: [
         "general changgui tongyong language startup window tray 通用 常规 语言 启动 窗口 托盘 快捷键",
         "device connection shebei lianjie peidui wangluo 设备 手机 连接 配对 网络 安全 重连",
-        "media player volume meiti bofang yinliang 媒体 播放器 控制 音量 系统 SMTC",
+        "media player volume taskbar capsule meiti bofang yinliang renwulan jiaonang 媒体 播放器 控制 音量 系统 SMTC 任务栏 胶囊",
         "lyrics geci 字幕 歌词",
         "appearance theme glass waiguan zhuti boli 外观 主题 配色 背景 玻璃 字体 动画",
         "advanced performance cache update diagnostics gaoji xingneng huancun 高级 性能 缓存 更新 日志 诊断"
@@ -415,14 +415,16 @@ Item {
             }
             page.restoringHistory = false
             if (page.highlightedKey) { jumpTimer.restart(); return }
+            if (page.sectionJumpPending || sectionJump.running) return
             if (contentScroll.contentItem) contentScroll.contentItem.contentY = Math.max(0, Math.min(page.scrollPositions[key] || 0, Math.max(0, contentScroll.contentItem.contentHeight - contentScroll.contentItem.height)))
         }
     }
     Timer {
-        id: sectionJump; interval: 0
+        id: sectionJump; interval: 60
         onTriggered: Qt.callLater(function() {
             if (page.highlightedKey) { jumpTimer.restart(); return }
-            page.revealItem(page.findNamed(contentColumn, "section-" + page.activeGroup + "/" + page.activeSection))
+            const target = page.findNamed(contentColumn, "section-" + page.activeGroup + "/" + page.activeSection)
+            if (target) page.revealItem(target)
         })
     }
     NumberAnimation { id: headerReturn; target: contentScroll.contentItem; property: "contentY"; duration: tokens.fast; easing.type: Easing.OutCubic }

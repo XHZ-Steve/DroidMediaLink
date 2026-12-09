@@ -869,6 +869,11 @@
 <message><source>Anchor right</source><translation>锚点：右侧</translation></message>
 <message><source>Reset position</source><translation>重置位置</translation></message>
 <message><source>Hide capsule</source><translation>隐藏胶囊</translation></message>
+<message><source>Lyric mode</source><translation>歌词模式</translation></message>
+<message><source>Original mode</source><translation>原文模式</translation></message>
+<message><source>Translation mode</source><translation>翻译模式</translation></message>
+<message><source>Single-line mode</source><translation>单行模式</translation></message>
+<message><source>More settings</source><translation>显示更多设置</translation></message>
 </context>
 <context>
     <name>NowPlayingCanvas</name>
@@ -2274,12 +2279,22 @@
     <message><source>Right</source><translation>右侧</translation></message>
     <message><source>Taskbar capsule X offset</source><translation>任务栏胶囊 X 偏移</translation></message>
     <message><source>Taskbar capsule Y offset</source><translation>任务栏胶囊 Y 偏移</translation></message>
+    <message><source>Taskbar capsule max width</source><translation>任务栏胶囊最大宽度</translation></message>
+    <message><source>Taskbar capsule height</source><translation>任务栏胶囊高度</translation></message>
+    <message><source>Taskbar capsule lyric mode</source><translation>任务栏胶囊歌词模式</translation></message>
+    <message><source>Taskbar capsule lyric display</source><translation>任务栏胶囊歌词显示</translation></message>
+    <message><source>Original mode</source><translation>原文模式</translation></message>
+    <message><source>Translation mode</source><translation>翻译模式</translation></message>
+    <message><source>Single-line mode</source><translation>单行模式</translation></message>
+    <message><source>Taskbar capsule long lyric handling</source><translation>任务栏胶囊长句处理</translation></message>
     <message><source>Lock taskbar capsule position</source><translation>锁定任务栏胶囊位置</translation></message>
     <message><source>Reset taskbar capsule position</source><translation>恢复默认位置</translation></message>
     <message><source>Reset</source><translation>恢复</translation></message>
+    <message><source>Toggle favorite</source><translation>收藏/取消收藏当前歌曲</translation></message>
 </context>
 <context>
     <name>SettingsPage</name>
+    <message><source>Taskbar capsule</source><translation>任务栏胶囊</translation></message>
     <message><source>Enhanced cover sources</source><translation>增强封面来源</translation></message>
     <message><source>Enhanced lyric sources</source><translation>增强歌词来源</translation></message>
     <message><source>Current cover source</source><translation>当前封面来源</translation></message>

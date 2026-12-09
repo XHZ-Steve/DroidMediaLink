@@ -178,23 +178,75 @@ Window {
                 }
             }
 
-            TransportControls {
-                compact: true
-                Layout.alignment: Qt.AlignHCenter
-                controller: trayWindow.controller
-                tokens: trayWindow.tokens
-                iconFontFamily: trayWindow.iconFontFamily
-                backdrop: trayBackdrop
-                water: trayWindow.waterPlayStyle
-                light: trayWindow.light
-                liquid: trayWindow.liquid
-                motion: trayWindow.motion
-                interfaceMotionRate: trayWindow.interfaceMotionRate
-                glassMotionRate: trayWindow.glassMotionRate
-                dockMaterial: trayWindow.dockMaterial
-                backgroundColor: trayWindow.backgroundColor
-                foreground: trayWindow.foreground
-                accent: trayWindow.accent
+            Item {
+                Layout.fillWidth: true
+                implicitHeight: 46
+
+                TransportControls {
+                    compact: true
+                    anchors.centerIn: parent
+                    controller: trayWindow.controller
+                    tokens: trayWindow.tokens
+                    iconFontFamily: trayWindow.iconFontFamily
+                    backdrop: trayBackdrop
+                    water: trayWindow.waterPlayStyle
+                    light: trayWindow.light
+                    liquid: trayWindow.liquid
+                    motion: trayWindow.motion
+                    interfaceMotionRate: trayWindow.interfaceMotionRate
+                    glassMotionRate: trayWindow.glassMotionRate
+                    dockMaterial: trayWindow.dockMaterial
+                    backgroundColor: trayWindow.backgroundColor
+                    foreground: trayWindow.foreground
+                    accent: trayWindow.accent
+                }
+
+                ActionButton {
+                    id: trayFavoriteButton
+                    objectName: "trayFavoriteButton"
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: trayWindow.supports("favorite")
+                    implicitWidth: 34
+                    implicitHeight: 34
+                    padding: 0
+                    tokens: trayWindow.tokens
+                    iconFontFamily: trayWindow.iconFontFamily
+                    foreground: trayWindow.foreground
+                    accent: trayWindow.accent
+                    light: trayWindow.light
+                    liquid: trayWindow.liquid
+                    motion: trayWindow.motion
+                    motionRate: trayWindow.interfaceMotionRate
+                    hintSource: trayBackdrop
+                    checked: trayWindow.controller.favoriteKnown && trayWindow.controller.favorited
+                    text: trayWindow.controller.favoriteKnown && trayWindow.controller.favorited
+                        ? qsTranslate("Main", "Remove from favorites")
+                        : qsTranslate("Main", "Add to favorites")
+                    contentItem: Item {
+                        implicitWidth: 17
+                        implicitHeight: 17
+                        Image {
+                            anchors.centerIn: parent
+                            width: 17
+                            height: 17
+                            fillMode: Image.PreserveAspectFit
+                            sourceSize: Qt.size(34, 34)
+                            smooth: true
+                            readonly property string col: encodeURIComponent(trayWindow.light ? trayWindow.foreground.toString() : "#FFFFFF")
+                            source: trayFavoriteButton.checked
+                                ? "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z' fill='" + col + "'/></svg>"
+                                : "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z' fill='none' stroke='" + col + "' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>"
+                        }
+                    }
+                    onClicked: {
+                        if (trayWindow.controller.favoritePending) return
+                        trayWindow.controller.command(
+                            "favorite",
+                            trayWindow.controller.favoriteKnown && trayWindow.controller.favorited ? 0 : 1
+                        )
+                    }
+                }
             }
 
             TrackSlider {

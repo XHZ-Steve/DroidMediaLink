@@ -38,6 +38,7 @@ inline QVariantList descriptors(){
  S("shortcut/devices","Manage devices",0,3,"shortcut","Ctrl+Shift+D");
  S("shortcut/desktop","Toggle desktop lyrics",0,3,"shortcut","Ctrl+Shift+L");
  S("shortcut/floating","Toggle floating player",0,3,"shortcut","Ctrl+Shift+P");
+ S("shortcut/favorite","Toggle favorite",0,3,"shortcut","Ctrl+Shift+F");
  S("connection/autoReconnect","Automatic reconnect",1,2,"bool",true);
  S("info/transport","Encrypted connection",1,3,"readonly","WSS / TLS 1.2");
  S("info/player","Current player",2,1,"readonly","");
@@ -92,17 +93,25 @@ inline QVariantList descriptors(){
  S("desktopClickThrough","Desktop lyrics click-through",3,3,"bool",false);
  S("desktopLyrics/topmost","Keep desktop lyrics on top",3,3,"bool",true);
  S("overlayTopmost","Keep floating player on top",0,2,"bool",true);
- S("taskbarCapsule/enabled","Taskbar capsule",0,2,"bool",false);
- S("taskbarCapsule/anchor","Taskbar capsule anchor",0,2,"enum","left",0,1,1,QVariantList{
+ S("taskbarCapsule/enabled","Taskbar capsule",2,4,"bool",false);
+ S("taskbarCapsule/anchor","Taskbar capsule anchor",2,4,"enum","left",0,1,1,QVariantList{
   QVariantMap{{"label",QCoreApplication::translate("Settings","Left")},{"value","left"}},
   QVariantMap{{"label",QCoreApplication::translate("Settings","Center")},{"value","center"}},
   QVariantMap{{"label",QCoreApplication::translate("Settings","Right")},{"value","right"}}});
- S("taskbarCapsule/offsetX","Taskbar capsule X offset",0,2,"int",0,-2000,2000,1);
- S("taskbarCapsule/offsetY","Taskbar capsule Y offset",0,2,"int",0,-200,200,1);
- S("taskbarCapsule/locked","Lock taskbar capsule position",0,2,"bool",true);
+ S("taskbarCapsule/maxWidth","Taskbar capsule max width",2,4,"int",230,180,480,2);
+ S("taskbarCapsule/height","Taskbar capsule height",2,4,"int",40,32,56,1);
+ S("taskbarCapsule/offsetX","Taskbar capsule X offset",2,4,"int",0,-2000,2000,1);
+ S("taskbarCapsule/offsetY","Taskbar capsule Y offset",2,4,"int",0,-200,200,1);
+ S("taskbarCapsule/lyricMode","Taskbar capsule lyric mode",2,4,"bool",false);
+ S("taskbarCapsule/lyricSubMode","Taskbar capsule lyric display",2,4,"enum","translation",0,1,1,QVariantList{
+  QVariantMap{{"label",QCoreApplication::translate("Settings","Original mode")},{"value","original"}},
+  QVariantMap{{"label",QCoreApplication::translate("Settings","Translation mode")},{"value","translation"}},
+  QVariantMap{{"label",QCoreApplication::translate("Settings","Single-line mode")},{"value","single"}}});
+ S("taskbarCapsule/longLine","Taskbar capsule long lyric handling",2,4,"enum","scroll",0,1,1,options({"scroll","shrink","elide"}));
+ S("taskbarCapsule/locked","Lock taskbar capsule position",2,4,"bool",true);
  {auto row=out.takeLast().toMap();row["hidden"]=true;out<<row;}
- action("resetTaskbarCapsule","Reset taskbar capsule position",0,2,QT_TRANSLATE_NOOP("Settings","Reset"));
- for(int i=out.size()-6;i<out.size();++i){auto row=out[i].toMap();row["tags"]="taskbar capsule widget offset anchor position 任务栏 胶囊 悬浮 偏移 锚点 位置";out[i]=row;}
+ action("resetTaskbarCapsule","Reset taskbar capsule position",2,4,QT_TRANSLATE_NOOP("Settings","Reset"));
+ for(int i=out.size()-11;i<out.size();++i){auto row=out[i].toMap();row["tags"]="taskbar capsule widget width height offset anchor position lyrics longLine 任务栏 胶囊 悬浮 宽度 高度 偏移 锚点 位置 歌词 长句";out[i]=row;}
  S("desktopLyrics/inactiveColor","Inactive lyric color",3,3,"color","#b3fff6e9",0,1,1,{},true);
  S("desktopLyrics/background","Desktop lyric background",3,3,"bool",false);
  S("desktopLyrics/opacity","Desktop lyric opacity",3,3,"number",1,.1,1,.05);

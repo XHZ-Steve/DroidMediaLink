@@ -175,15 +175,36 @@ Item {
                         hintSource: dockHost.materialSource
                         visible: dockHost.supports("favorite")
                         enabled: visible
-                        iconName: "heart"
-                        checked: dockHost.controller.favorited
+                        implicitWidth: 36
+                        implicitHeight: 36
+                        padding: 0
+                        checked: dockHost.controller.favoriteKnown && dockHost.controller.favorited
                         text: dockHost.controller.favoriteKnown && dockHost.controller.favorited
                             ? qsTranslate("Main", "Remove from favorites")
                             : qsTranslate("Main", "Add to favorites")
-                        onClicked: dockHost.controller.command(
-                            "favorite",
-                            dockHost.controller.favoriteKnown && dockHost.controller.favorited ? 0 : 1
-                        )
+                        contentItem: Item {
+                            implicitWidth: 18
+                            implicitHeight: 18
+                            Image {
+                                anchors.centerIn: parent
+                                width: 18
+                                height: 18
+                                fillMode: Image.PreserveAspectFit
+                                sourceSize: Qt.size(36, 36)
+                                smooth: true
+                                readonly property string col: encodeURIComponent(dockHost.light ? dockHost.foreground.toString() : "#FFFFFF")
+                                source: favoriteButton.checked
+                                    ? "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z' fill='" + col + "'/></svg>"
+                                    : "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z' fill='none' stroke='" + col + "' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>"
+                            }
+                        }
+                        onClicked: {
+                            if (dockHost.controller.favoritePending) return
+                            dockHost.controller.command(
+                                "favorite",
+                                dockHost.controller.favoriteKnown && dockHost.controller.favorited ? 0 : 1
+                            )
+                        }
                     }
 
                     Label {

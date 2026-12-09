@@ -18,6 +18,31 @@ inline qint64 time(QString value) {
  else {const auto parts=value.split(':');if(parts.size()==2||parts.size()==3){number=0;ok=true;for(const auto &part:parts){bool valid=false;const auto n=part.toDouble(&valid);ok=ok&&valid&&n>=0;number=number*60+n;}number*=1000;}}
  return ok&&std::isfinite(number)&&number>=0&&number<=9e12?qint64(number):-1;
 }
+inline QString sanitizeStructuredLine(const QString &raw) {
+ const QString trimmed=raw.trimmed();
+ if(!trimmed.startsWith('{'))return trimmed;
+ const auto doc=QJsonDocument::fromJson(trimmed.toUtf8());
+ if(doc.isObject()){
+  const auto obj=doc.object();
+  if(obj.contains("c")&&obj.value("c").isArray()){
+   QString out;
+   for(const auto &item:obj.value("c").toArray()){
+    const auto piece=item.toObject().value("tx").toString();
+    if(!piece.isEmpty())out+=piece;
+   }
+   return out.trimmed();
+  }
+  if(obj.contains("tx"))return obj.value("tx").toString().trimmed();
+  return QString();
+ }
+ if(trimmed.contains("\"tx\"")||trimmed.contains("\"c\":")){
+  static const QRegularExpression txRe("\"tx\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"");
+  QString out;auto it=txRe.globalMatch(trimmed);
+  while(it.hasNext())out+=it.next().captured(1);
+  return out.trimmed();
+ }
+ return trimmed;
+}
 inline QVariantList parse(const QString &input) {
  if(input.size()>2*1024*1024)return {};
  QString source=input;source.replace("\r\n","\n");source.replace('\r','\n');
@@ -30,7 +55,10 @@ inline QVariantList parse(const QString &input) {
   const QRegularExpression yrcWord("\\((\\d+),(\\d+),\\d+\\)"),krcWord("<(\\d+),(\\d+),\\d+>"),qrcWord("\\((\\d+),(\\d+)\\)");
   for(const auto &line:source.split('\n')){const auto match=numericLine.match(line);if(!match.hasMatch())continue;const auto start=qBound(qint64(0),match.captured(1).toLongLong(),qint64(9000000000000LL));const auto duration=qBound(qint64(0),match.captured(2).toLongLong(),qint64(9000000000000LL));const auto body=match.captured(3);const bool isKrc=body.contains(krcWord),isYrc=body.contains(yrcWord);const auto expression=isKrc?krcWord:isYrc?yrcWord:qrcWord;auto matches=expression.globalMatch(body);QList<QRegularExpressionMatch> markers;while(matches.hasNext())markers<<matches.next();QVariantList words;QString text;
    for(int i=0;i<markers.size();++i){const auto &marker=markers[i];QString part;if(isKrc||isYrc){const auto from=marker.capturedEnd(),until=i+1<markers.size()?markers[i+1].capturedStart():body.size();part=body.mid(from,until-from);}else {const auto from=i>0?markers[i-1].capturedEnd():0;part=body.mid(from,marker.capturedStart()-from);}if(part.isEmpty())continue;const auto at=qBound(qint64(0),marker.captured(1).toLongLong(),qint64(9000000000000LL))+(isKrc?start:0);const auto length=qBound(qint64(0),marker.captured(2).toLongLong(),qint64(9000000000000LL));words<<QVariantMap{{"time",at},{"end",at+qMax(qint64(1),length)},{"text",part}};text+=part;if(++wordCount>40000)return {};}
-   if(markers.isEmpty())text=body;rows<<QVariantMap{{"time",start},{"end",start+qMax(qint64(1),duration)},{"text",text.trimmed()},{"words",words},{"background",false}};if(rows.size()>10000)return {};
+   if(markers.isEmpty())text=sanitizeStructuredLine(body);
+   const QString cleaned=text.trimmed();
+   if(cleaned.isEmpty()&&body.trimmed().startsWith('{'))continue;
+   rows<<QVariantMap{{"time",start},{"end",start+qMax(qint64(1),duration)},{"text",cleaned},{"words",words},{"background",false}};if(rows.size()>10000)return {};
   }
   const auto language=QRegularExpression("\\[language:([^\\]]+)\\]").match(source);if(language.hasMatch()){const auto payload=QJsonDocument::fromJson(QByteArray::fromBase64(language.captured(1).toUtf8())).object().value("content").toArray();for(const auto &item:payload){const auto object=item.toObject();const auto lines=object.value("lyricContent").toArray();const auto field=object.value("type").toInt()==0?QString("romanization"):QString("translation");for(int i=0;i<qMin(rows.size(),lines.size());++i){QStringList parts;for(const auto &part:lines[i].toArray())parts<<part.toString();const auto value=parts.join(field=="romanization"?" ":"");if(!value.isEmpty()){auto row=rows[i].toMap();row[field]=value;rows[i]=row;}}}}
  }else if(source.trimmed().startsWith('<')){
@@ -72,9 +100,12 @@ inline QVariantList parse(const QString &input) {
    QList<QRegularExpressionMatch> markers;auto matches=wordStamp.globalMatch(content);while(matches.hasNext())markers<<matches.next();
    QVariantList words;for(int i=0;i<markers.size();++i){const auto from=markers[i].capturedEnd(),to=i+1<markers.size()?markers[i+1].capturedStart():content.size();const auto part=content.mid(from,to-from);if(!part.isEmpty()){words<<QVariantMap{{"time",markerTime(markers[i])},{"end",i+1<markers.size()?markerTime(markers[i+1]):-1},{"text",part}};if(++wordCount>40000)return {};}}
    QString plain=content;plain.remove(wordStamp);
-   while(stamps.hasNext()){const auto start=markerTime(stamps.next());auto lineWords=words;const auto prefix=markers.isEmpty()?QString():content.left(markers.first().capturedStart());if(!prefix.isEmpty())lineWords.prepend(QVariantMap{{"time",start},{"text",prefix}});rows<<QVariantMap{{"time",start},{"text",plain.trimmed()},{"words",lineWords}};if(rows.size()>10000)return {};}
+   const bool wasStructuredJson=plain.trimmed().startsWith('{');
+   const QString cleanedPlain=sanitizeStructuredLine(plain);
+   if(wasStructuredJson&&cleanedPlain.isEmpty())continue;
+   while(stamps.hasNext()){const auto start=markerTime(stamps.next());auto lineWords=words;const auto prefix=markers.isEmpty()?QString():content.left(markers.first().capturedStart());if(!prefix.isEmpty())lineWords.prepend(QVariantMap{{"time",start},{"text",prefix}});rows<<QVariantMap{{"time",start},{"text",cleanedPlain},{"words",lineWords}};if(rows.size()>10000)return {};}
   }
-  if(rows.isEmpty()&&!source.trimmed().isEmpty()&&!source.contains(stamp)){for(const auto &line:source.split('\n'))if(!line.trimmed().isEmpty())rows<<QVariantMap{{"time",0},{"end",9000000000000LL},{"text",line.trimmed()},{"untimed",true}};if(rows.size()>10000)return {};return rows;}
+  if(rows.isEmpty()&&!source.trimmed().isEmpty()&&!source.contains(stamp)){for(const auto &line:source.split('\n')){const QString cleaned=sanitizeStructuredLine(line);if(!cleaned.isEmpty())rows<<QVariantMap{{"time",0},{"end",9000000000000LL},{"text",cleaned},{"untimed",true}};}if(rows.size()>10000)return {};return rows;}
  }
  std::stable_sort(rows.begin(),rows.end(),[](const auto &a,const auto &b){return a.toMap().value("time").toLongLong()<b.toMap().value("time").toLongLong();});
  QVariantList result;
@@ -95,7 +126,29 @@ inline bool isInstrumental(const QVariantList &rows){
 }
 inline QVariantList validated(const QVariantList &rows){
  if(rows.size()>10000)return {};qint64 previous=-1;qsizetype characters=0,words=0;QVariantList result;
- for(const auto &value:rows){auto row=value.toMap();if(!row.contains("time")||!row.contains("text"))return {};bool ok=false;const auto at=row.value("time").toLongLong(&ok);if(!ok||at<previous||at<0||at>18000000000000LL)return {};previous=at;characters+=row.value("text").toString().size()+row.value("translation").toString().size()+row.value("romanization").toString().size();auto syllables=row.value("words").toList();if(syllables.size()>1024||row.value("text").toString().size()>8192||row.value("translation").toString().size()>8192||row.value("romanization").toString().size()>8192)return {};words+=syllables.size();if(words>40000||characters>2*1024*1024)return {};for(const auto &syllable:syllables){const auto word=syllable.toMap();const auto start=word.value("time").toLongLong(&ok);if(!ok||start<0||start>18000000000000LL||!word.contains("text"))return {};if(word.contains("end")){const auto until=word.value("end").toLongLong(&ok);if(!ok||until<=start||until>18000000000000LL)return {};}characters+=word.value("text").toString().size();if(characters>4*1024*1024)return {};}result<<row;}
+ for(const auto &value:rows){
+  auto row=value.toMap();if(!row.contains("time")||!row.contains("text"))return {};
+  bool ok=false;const auto at=row.value("time").toLongLong(&ok);
+  if(!ok||at<previous||at<0||at>18000000000000LL)return {};
+  previous=at;
+  const QString rawText=row.value("text").toString();
+  if(rawText.trimmed().startsWith('{')){
+   const QString cleaned=sanitizeStructuredLine(rawText);
+   if(cleaned.isEmpty())continue;
+   row["text"]=cleaned;
+   row["words"]=QVariantList{};
+  }
+  const QString rawTrans=row.value("translation").toString();
+  if(rawTrans.trimmed().startsWith('{'))row["translation"]=sanitizeStructuredLine(rawTrans);
+  const QString rawRoma=row.value("romanization").toString();
+  if(rawRoma.trimmed().startsWith('{'))row["romanization"]=sanitizeStructuredLine(rawRoma);
+  characters+=row.value("text").toString().size()+row.value("translation").toString().size()+row.value("romanization").toString().size();
+  auto syllables=row.value("words").toList();
+  if(syllables.size()>1024||row.value("text").toString().size()>8192||row.value("translation").toString().size()>8192||row.value("romanization").toString().size()>8192)return {};
+  words+=syllables.size();if(words>40000||characters>2*1024*1024)return {};
+  for(const auto &syllable:syllables){const auto word=syllable.toMap();const auto start=word.value("time").toLongLong(&ok);if(!ok||start<0||start>18000000000000LL||!word.contains("text"))return {};if(word.contains("end")){const auto until=word.value("end").toLongLong(&ok);if(!ok||until<=start||until>18000000000000LL)return {};}characters+=word.value("text").toString().size();if(characters>4*1024*1024)return {};}
+  result<<row;
+ }
  return result;
 }
 inline QVariantList mergeAuxiliary(QVariantList rows,const QString &text,QString field,qint64 tolerance=150){

@@ -109,6 +109,21 @@ public:
   if(fallback.lyricProvider()!="qq"||fallback.lyrics().size()!=2||requests.size()!=3||!requests.first().contains("music.163.com"))return 14;
   fallback.fetchLyrics();if(fallback.lyricSource()!="cache"||fallback.lyricProvider()!="qq"||fallback.lyrics().size()!=2)return 15;
   qInfo()<<"PASS: actual provider chain survives first-source HTTP failure, selects next trusted source, and replays rich cache";
+  // Untimed lyrics from the first provider should be deferred so a lower-priority provider with synced lyrics wins.
+  QTcpServer untimedServer;if(!untimedServer.listen(QHostAddress::LocalHost,0))return 140;
+  QObject::connect(&untimedServer,&QTcpServer::newConnection,&untimedServer,[&]{auto socket=untimedServer.nextPendingConnection();QObject::connect(socket,&QTcpSocket::disconnected,socket,&QObject::deleteLater);QObject::connect(socket,&QTcpSocket::readyRead,socket,[socket]{const auto bytes=socket->readAll();if(bytes.isEmpty())return;const auto path=QString::fromUtf8(bytes.split(' ').value(1));QJsonObject response;
+   if(path.contains("api/search/get/web")){const QJsonObject song{{"id",999},{"name","TEST untimed skip"},{"artists",QJsonArray{QJsonObject{{"name","TEST fixture"}}}},{"album",QJsonObject{{"name","TEST"}}},{"duration",30000}};response={{"code",200},{"result",QJsonObject{{"songs",QJsonArray{song}}}}};}
+   else if(path.contains("api/song/lyric/v1")){response={{"code",200},{"lrc",QJsonObject{{"lyric","Untimed first line\nUntimed second line"}}}};}
+   else if(path.contains("client_search_cp")){const QJsonObject song{{"songmid","testtimed"},{"songname","TEST untimed skip"},{"singer",QJsonArray{QJsonObject{{"name","TEST fixture"}}}},{"albumname","TEST"},{"interval",30}};response={{"data",QJsonObject{{"song",QJsonObject{{"list",QJsonArray{song}}}}}}};}
+   else response={{"lyric",QString::fromLatin1(QByteArray("[00:01.00]SYNCED LINE ONE\n[00:05.00]SYNCED LINE TWO").toBase64())}};
+   const auto body=QJsonDocument(response).toJson(QJsonDocument::Compact);socket->write("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "+QByteArray::number(body.size())+"\r\nConnection: close\r\n\r\n"+body);socket->disconnectFromHost();});});
+  LoopbackProviderNetwork untimedNet;untimedNet.port=untimedServer.serverPort();Bridge untimedBridge;
+  delete untimedBridge.m_lyricProviders;untimedBridge.m_lyricProviders=new LyricProviders(&untimedNet,&untimedBridge);
+  untimedBridge.m_settings.setValue("preferences/lyrics/online",true);untimedBridge.m_settings.setValue("preferences/lyrics/autoMatch",true);untimedBridge.m_settings.setValue("preferences/lyrics/providerPriority","netease,qq");
+  untimedBridge.applyMedia({{"title","TEST untimed skip"},{"artist","TEST fixture"},{"album","TEST"},{"durationMs",30000}});
+  QEventLoop untimedWait;QObject::connect(&untimedBridge,&Bridge::lyricsChanged,&untimedWait,[&]{if(!untimedBridge.lyricsLoading()&&!untimedBridge.lyrics().isEmpty())untimedWait.quit();});QTimer::singleShot(5000,&untimedWait,&QEventLoop::quit);untimedWait.exec();
+  if(untimedBridge.lyricProvider()!="qq"||untimedBridge.lyrics().size()!=2||untimedBridge.lyrics().first().toMap().value("untimed").toBool()||untimedBridge.lyrics().first().toMap().value("text").toString()!="SYNCED LINE ONE")return 141;
+  qInfo()<<"PASS: untimed lyrics from higher-priority source defer to synced lyrics from fallback source";
   fallback.m_settings.setValue("preferences/lyrics/crossSourceTranslation",true);
   fallback.applyMedia({{"phoneLyrics","[00:00]<00:00>TEST FALLBACK FIRST\n[00:05]TEST FALLBACK NEXT"},{"phoneTranslation",""}});
   QEventLoop translatedWait;QObject::connect(&fallback,&Bridge::lyricsChanged,&translatedWait,[&]{if(!fallback.lyrics().isEmpty()&&!fallback.lyrics().first().toMap()["translation"].toString().isEmpty())translatedWait.quit();});QTimer::singleShot(5000,&translatedWait,&QEventLoop::quit);translatedWait.exec();

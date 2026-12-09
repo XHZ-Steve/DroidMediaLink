@@ -25,6 +25,17 @@ int main(int argc,char **argv){
  const auto merged=LyricTimeline::mergeDocumentAuxiliary(originals,extra);
  if(merged[0].toMap()["translation"]!="Manual translation"||merged[1].toMap()["translation"]!="Existing translation"||merged[2].toMap()["translation"]!="Translation three"||merged[0].toMap()["words"]!=originals[0].toMap()["words"])return 12;
  auto wrong=extra;for(auto &value:wrong){auto row=value.toMap();row["text"]="DIFFERENT TEST SONG";value=row;}if(LyricTimeline::mergeDocumentAuxiliary(originals,wrong)!=originals)return 13;
- qInfo()<<"PASS: bounded bilingual enhanced-LRC/TTML parsing, seek/backward index, malformed/deep input, untimed fallback";
+ const auto lrcJson=LyricTimeline::parse(QString::fromUtf8("[00:00.00]{\"c\":[{\"tx\":\"作词: \"},{\"tx\":\"Uforea\",\"li\":\"https://music.163.com\"}]}\n[00:00.50]{\"t\":0,\"c\":[]}\n[00:01.00]I've got my eyes set on you"));
+ if(lrcJson.size()!=2||lrcJson[0].toMap().value("text").toString()!=QString::fromUtf8("作词: Uforea")||lrcJson[1].toMap().value("text").toString()!="I've got my eyes set on you")return 14;
+ const auto yrcJson=LyricTimeline::parse(QString::fromUtf8("[0,1000]{\"t\":0,\"c\":[{\"tx\":\"作曲: \"},{\"tx\":\"Uforea\"}]}\n[1000,1000]{\"t\":1000,\"c\":[]}\n[2000,2000](2000,500,0)Hello (2500,500,0)world"));
+ if(yrcJson.size()!=2||yrcJson[0].toMap().value("text").toString()!=QString::fromUtf8("作曲: Uforea")||yrcJson[1].toMap().value("text").toString()!="Hello world")return 15;
+ const QVariantList cachedRawJson{
+  QVariantMap{{"time",0},{"end",9000000000000LL},{"text",QString::fromUtf8("{\"c\":[{\"tx\":\"作词: \"},{\"tx\":\"Uforea\",\"li\":\"http://p1.music.126.net/a.jpg\"}]}")},{"untimed",true}},
+  QVariantMap{{"time",0},{"end",9000000000000LL},{"text",QString::fromUtf8("{\"t\":0,\"c\":[]}")},{"untimed",true}},
+  QVariantMap{{"time",1000},{"end",4000},{"text","I've got my eyes set on you"}}
+ };
+ const auto cleanedCached=LyricTimeline::validated(cachedRawJson);
+ if(cleanedCached.size()!=2||cleanedCached[0].toMap().value("text").toString()!=QString::fromUtf8("作词: Uforea")||cleanedCached[1].toMap().value("text").toString()!="I've got my eyes set on you")return 16;
+ qInfo()<<"PASS: bounded bilingual enhanced-LRC/TTML parsing, seek/backward index, malformed/deep input, untimed fallback, structured JSON credit lines";
  return 0;
 }

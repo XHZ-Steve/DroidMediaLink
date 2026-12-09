@@ -68,6 +68,8 @@ void Bridge::setLyricsVisible(QString surface, bool visible) {
 
 void Bridge::cancelLyricRequest() {
     ++m_lyricGeneration;
+    m_untimedFallback = {};
+    m_untimedFallbackGeneration = 0;
     if (m_lyricProviders)
         m_lyricProviders->cancel();
     if (m_lyricReply) {
@@ -183,9 +185,13 @@ void Bridge::fetchLyrics() {
         return;
     const auto identity = lyricIdentity();
     const auto binding = m_settings.value("lyrics/bindings/" + identity).toString();
+    const auto isUntimedDoc = [](const QVariantList &rows) {
+        return !rows.isEmpty() && !LyricTimeline::isInstrumental(rows) &&
+               rows.first().toMap().value("untimed").toBool();
+    };
     if (binding.isEmpty() && phoneLyricsEnabled() && lyricProviderOrder().value(0) == "phone") {
         const auto rows = phoneLyricRows();
-        if (!rows.isEmpty()) {
+        if (!rows.isEmpty() && !isUntimedDoc(rows)) {
             acceptLyricDocument(LyricDocument{rows, "phone", lyricIdentity(), "embedded", 100}, false);
             return;
         }
@@ -199,7 +205,9 @@ void Bridge::fetchLyrics() {
             !doc.contains("trackIdentity") || doc.value("trackIdentity").toString() == identity;
         const bool durationMatches = !binding.isEmpty() || !doc.contains("durationMs") ||
                                      qAbs(doc.value("durationMs").toInteger() - duration()) <= 1500;
-        if (!rows.isEmpty() && identityMatches && durationMatches &&
+        const bool untimedNeedsReprobe = binding.isEmpty() && isUntimedDoc(rows) &&
+                                         doc.value("schemaVersion").toInt() < 3;
+        if (!rows.isEmpty() && !untimedNeedsReprobe && identityMatches && durationMatches &&
             (!binding.isEmpty() || (doc.value("providerOrder").toString() == lyricProviderOrder().join(',') &&
                                     lyricProviderOrder().contains(doc.value("provider").toString())))) {
             m_lyricProvider = doc.value("provider").toString();
@@ -244,6 +252,13 @@ void Bridge::tryLyricProviders(QStringList providers, int index, QString key, qu
     if (generation != m_lyricGeneration || key != lyricKey())
         return;
     if (index >= providers.size()) {
+        if (m_untimedFallbackGeneration == generation && !m_untimedFallback.rows.isEmpty()) {
+            auto fallback = std::move(m_untimedFallback);
+            m_untimedFallback = {};
+            m_untimedFallbackGeneration = 0;
+            acceptLyricDocument(std::move(fallback), false);
+            return;
+        }
         m_lyricsLoading = false;
         emit lyricsChanged();
         return;
@@ -252,6 +267,16 @@ void Bridge::tryLyricProviders(QStringList providers, int index, QString key, qu
     if (provider == "phone") {
         const auto rows = phoneLyricRows();
         if (!rows.isEmpty()) {
+            const bool untimed = !LyricTimeline::isInstrumental(rows) &&
+                                 rows.first().toMap().value("untimed").toBool();
+            if (untimed) {
+                if (m_untimedFallbackGeneration != generation || m_untimedFallback.rows.isEmpty()) {
+                    m_untimedFallback = LyricDocument{rows, "phone", lyricIdentity(), "embedded", 100};
+                    m_untimedFallbackGeneration = generation;
+                }
+                tryLyricProviders(providers, index + 1, key, generation);
+                return;
+            }
             acceptLyricDocument(LyricDocument{rows, "phone", lyricIdentity(), "embedded", 100}, false);
             return;
         }
@@ -320,6 +345,18 @@ void Bridge::tryLyricCandidates(QList<LyricCandidate> candidates, int index, QSt
             tryLyricCandidates(candidates, index + 1, providers, nextProvider, key, generation);
             return;
         }
+        const bool untimed = !LyricTimeline::isInstrumental(document.rows) &&
+                             document.rows.first().toMap().value("untimed").toBool();
+        if (untimed) {
+            if (m_untimedFallbackGeneration != generation || m_untimedFallback.rows.isEmpty()) {
+                m_untimedFallback = std::move(document);
+                m_untimedFallbackGeneration = generation;
+            }
+            tryLyricCandidates(candidates, index + 1, providers, nextProvider, key, generation);
+            return;
+        }
+        m_untimedFallback = {};
+        m_untimedFallbackGeneration = 0;
         acceptLyricDocument(document, false);
     });
 }
@@ -333,7 +370,7 @@ void Bridge::acceptLyricDocument(LyricDocument document, bool manual) {
     const auto name = manual ? identity + ".manual.json" : lyricKey() + ".lyrics.json";
     QSaveFile output(cachePath() + "/" + name);
     if (output.open(QIODevice::WriteOnly)) {
-        output.write(QJsonDocument(QJsonObject{{"schemaVersion", 2},
+        output.write(QJsonDocument(QJsonObject{{"schemaVersion", 3},
                                                {"trackIdentity", identity},
                                                {"durationMs", duration()},
                                                {"provider", document.provider},

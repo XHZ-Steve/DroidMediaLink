@@ -99,6 +99,13 @@ Bridge::Bridge(QObject *parent) : QObject(parent), m_status(tr("Disconnected")) 
         m_coverRequestKey.clear();
         enhanceCover(true);
     });
+    m_favoriteHoldTimer.setSingleShot(true);
+    connect(&m_favoriteHoldTimer, &QTimer::timeout, this, [this] {
+        if (m_favoriteHold.isValid()) {
+            m_favoriteHold.invalidate();
+            emit changed();
+        }
+    });
 
     // LAN discovery and phone traffic must bypass HTTP/SOCKS proxies.
     m_socket.setProxy(QNetworkProxy::NoProxy);
@@ -238,6 +245,14 @@ Bridge::Bridge(QObject *parent) : QObject(parent), m_status(tr("Disconnected")) 
                 if (i.key() == m_volumeRequest) {
                     m_volumeRequest.clear();
                     m_volumeQueued = false;
+                    emit changed();
+                }
+                if (i.key() == m_favoriteRequest) {
+                    m_favoriteRequest.clear();
+                    m_favoriteHold.invalidate();
+                    m_favoriteHoldTimer.stop();
+                    m_media["favorite"] = m_favoritePrevious;
+                    m_media["favoriteKnown"] = m_favoritePreviousKnown;
                     emit changed();
                 }
                 emit commandFinished(i.key(), false, "timeout");
@@ -419,6 +434,8 @@ void Bridge::command(QString name, double value) {
         }
         return;
     }
+    if (name == "favorite" && favoritePending())
+        return;
     static QElapsedTimer limit;
     static int burst = 0;
     if (!limit.isValid() || limit.elapsed() > 1000) {
@@ -448,6 +465,16 @@ void Bridge::command(QString name, double value) {
         p["title"] = title();
         p["artist"] = artist();
         p["album"] = album();
+        m_favoritePrevious = favorited();
+        m_favoritePreviousKnown = favoriteKnown();
+        m_favoriteTarget = (value == 1.0);
+        m_favoriteTrackKey = title() + "|" + artist() + "|" + album();
+        m_favoriteRequest = id;
+        m_favoriteHold.start();
+        m_favoriteHoldTimer.start(1500);
+        m_media["favorite"] = m_favoriteTarget;
+        m_media["favoriteKnown"] = true;
+        emit changed();
     }
     if (name == "volume") {
         m_volumeRequest = id;
@@ -468,6 +495,27 @@ void Bridge::applyMedia(QJsonObject media) {
     }
     const auto oldLyricKey = lyricKey();
     const auto old = title() + "|" + artist() + "|" + album();
+    const auto incomingTrack = media.value("title").toString(title()) + "|" +
+                               media.value("artist").toString(artist()) + "|" +
+                               media.value("album").toString(album());
+    if (m_favoriteHold.isValid()) {
+        if (incomingTrack != m_favoriteTrackKey || m_favoriteHold.elapsed() >= 1500) {
+            m_favoriteHold.invalidate();
+            m_favoriteHoldTimer.stop();
+            if (incomingTrack != m_favoriteTrackKey)
+                m_favoriteRequest.clear();
+        } else if (media.contains("favorite")) {
+            const bool confirmed = media.value("favoriteKnown").toBool() &&
+                                   media.value("favorite").toBool() == m_favoriteTarget;
+            if (confirmed) {
+                m_favoriteHold.invalidate();
+                m_favoriteHoldTimer.stop();
+            } else {
+                media["favorite"] = m_favoriteTarget;
+                media["favoriteKnown"] = true;
+            }
+        }
+    }
     const auto previousSession = m_media.value("sessionId");
     m_position = position();
     for (auto it = media.begin(); it != media.end(); ++it)

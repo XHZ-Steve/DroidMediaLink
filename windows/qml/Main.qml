@@ -386,6 +386,13 @@ ApplicationWindow {
             root.raise()
             root.requestActivate()
         }
+        onSettingsRequested: {
+            if (root.visibility === Window.Minimized) root.showNormal()
+            else root.show()
+            root.raise()
+            root.requestActivate()
+            root.openSettings(2, 4)
+        }
         onVisibleChanged: root.updateUiVisibility()
     }
 
@@ -511,6 +518,7 @@ ApplicationWindow {
     Shortcut { sequence: root.pref("shortcut/devices", "Ctrl+Shift+D"); onActivated: root.openSettings(1, 0) }
     Shortcut { sequence: root.pref("shortcut/desktop", "Ctrl+Shift+L"); onActivated: desktop.toggleRequested() }
     Shortcut { sequence: root.pref("shortcut/floating", "Ctrl+Shift+P"); onActivated: floating.visible = !floating.visible }
+    Shortcut { sequence: root.pref("shortcut/favorite", "Ctrl+Shift+F"); enabled: root.supports("favorite") && !backend.favoritePending; onActivated: backend.command("favorite", backend.favoriteKnown && backend.favorited ? 0 : 1) }
     Shortcut { sequence: "Escape"; enabled: root.page === 2 && !mainDialogs.coverDialogVisible && !mainDialogs.matchDialogVisible && !settingsPage.paletteOpen && !coverViewer.visible; onActivated: root.changePage(0) }
 
     Connections {

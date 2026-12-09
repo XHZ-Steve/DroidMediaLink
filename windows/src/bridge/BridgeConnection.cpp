@@ -153,6 +153,9 @@ void Bridge::disconnectDevice() {
     clearPairing();
     m_socket.close();
     m_online = false;
+    m_favoriteRequest.clear();
+    m_favoriteHold.invalidate();
+    m_favoriteHoldTimer.stop();
     setStatus(tr("Disconnected"));
     updateNative();
 }
@@ -326,6 +329,18 @@ void Bridge::receive(QString message) {
         if (volumeReply) {
             m_volumeRequest.clear();
             m_volumeQueued = false;
+        }
+        if (request == m_favoriteRequest) {
+            m_favoriteRequest.clear();
+            if (!p.value("success").toBool()) {
+                m_favoriteHold.invalidate();
+                m_favoriteHoldTimer.stop();
+                m_media["favorite"] = m_favoritePrevious;
+                m_media["favoriteKnown"] = m_favoritePreviousKnown;
+                emit changed();
+            } else if (!m_favoriteHold.isValid()) {
+                emit changed();
+            }
         }
         if (p.contains("volume") && p.contains("maxVolume"))
             applyMedia({{"volume", p.value("volume")}, {"maxVolume", p.value("maxVolume")}});

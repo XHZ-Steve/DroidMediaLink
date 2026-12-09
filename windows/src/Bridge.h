@@ -35,6 +35,7 @@ class Bridge : public QObject {
  Q_PROPERTY(QStringList commands READ commands NOTIFY changed)
  Q_PROPERTY(bool favorited READ favorited NOTIFY changed)
  Q_PROPERTY(bool favoriteKnown READ favoriteKnown NOTIFY changed)
+ Q_PROPERTY(bool favoritePending READ favoritePending NOTIFY changed)
  Q_PROPERTY(double volume READ volume NOTIFY changed)
  Q_PROPERTY(bool volumeKnown READ volumeKnown NOTIFY changed)
  Q_PROPERTY(bool volumePending READ volumePending NOTIFY changed)
@@ -115,6 +116,7 @@ public:
  Q_INVOKABLE void renameLyricPreset(QString oldName,QString newName);
  Q_INVOKABLE void deleteLyricPreset(QString name);
  Q_INVOKABLE void resetLyricSettings(QString scope);
+ bool favoritePending()const{return !m_favoriteRequest.isEmpty()||m_favoriteHold.isValid();}
  bool volumePending()const{return !m_volumeRequest.isEmpty();}
  double requestedVolume()const{return m_volumeTarget;}
  bool volumeKnown()const{return m_media.value("maxVolume").toDouble()>0;}
@@ -209,6 +211,7 @@ private:
  QPointer<QNetworkReply> m_lyricReply,m_lyricSearchReply;
  qint64 m_lyricRetryAfter=0;
  LyricProviders *m_lyricProviders=nullptr;QString m_lyricProvider;double m_lyricMatchScore=0;
+ LyricDocument m_untimedFallback;quint64 m_untimedFallbackGeneration=0;
  QElapsedTimer m_dragReceipt;bool m_dragging=false;QJsonObject m_deferredMedia;
  QJsonObject m_media;QVariantList m_lyrics,m_devices;
  QVariantList m_lyricResults;
@@ -217,6 +220,7 @@ private:
  QString m_status,m_url,m_pin,m_code,m_artwork,m_accent="#9bc3c6",m_lyricKey;
  bool m_online=false,m_manual=false;int m_backoff=0;qint64 m_position=0;
  QString m_volumeRequest;double m_volumeTarget=0;bool m_volumeQueued=false;
+ QString m_favoriteRequest,m_favoriteTrackKey;bool m_favoritePrevious=false,m_favoritePreviousKnown=false,m_favoriteTarget=false;QElapsedTimer m_favoriteHold;QTimer m_favoriteHoldTimer;
  QHash<QString,qint64> m_pending; QLibrary m_native;
  QStringList m_seen;
  QString m_deviceId,m_deviceName,m_observedPin;QByteArray m_clientNonce,m_serverCommit;

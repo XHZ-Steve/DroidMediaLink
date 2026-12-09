@@ -18,6 +18,7 @@ import android.media.MediaMetadata
 import android.media.session.*
 import android.os.*
 import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
 import android.util.Base64
 import android.view.KeyEvent
 import org.json.*
@@ -29,8 +30,10 @@ import kotlinx.coroutines.flow.map
 // Authorization belongs to the notification listener, but session tracking belongs
 // to the foreground link service: OEMs can leave an approved listener unbound.
 class MediaMonitor : NotificationListenerService() {
- override fun onListenerConnected() { Hub.refreshMedia?.invoke() }
+ override fun onListenerConnected() { runCatching { NotificationActionStore.syncAll(this, activeNotifications) }; Hub.refreshMedia?.invoke() }
  override fun onListenerDisconnected() { Hub.refreshMedia?.invoke();if(Hub.running.value)reconnect(this) }
+ override fun onNotificationPosted(sbn: StatusBarNotification?) { if (sbn != null && NotificationActionStore.update(this, sbn)) Hub.refreshMedia?.invoke() }
+ override fun onNotificationRemoved(sbn: StatusBarNotification?) { if (sbn != null && NotificationActionStore.remove(sbn)) Hub.refreshMedia?.invoke() }
  companion object {
   fun hasAccess(context:Context):Boolean {
    val component=ComponentName(context,MediaMonitor::class.java)
@@ -213,9 +216,8 @@ class MediaSessionTracker(private val context:Context) {
   fun supports(flag:Long,name:String) { if(actions and flag != 0L) commands.add(name) }
   supports(PlaybackState.ACTION_SEEK_TO,"seek")
   if(volumeSupported(c.playbackInfo)) commands.add("volume")
-  val rating=runCatching{m?.getRating(MediaMetadata.METADATA_KEY_USER_RATING)}.getOrNull()
-  val heartSupported=!m?.getString(MediaMetadata.METADATA_KEY_TITLE).isNullOrBlank() && actions and PlaybackState.ACTION_SET_RATING!=0L && (c.ratingType==Rating.RATING_HEART||rating?.ratingStyle==Rating.RATING_HEART)
-  if(heartSupported)commands.add("favorite")
+  val favCap=FavoriteController.inspect(context,c)
+  if(favCap.supported)commands.add("favorite")
   val duration=(m?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L).coerceAtLeast(0)
   val speed=(s?.playbackSpeed ?: 1f).takeIf { it.isFinite() } ?: 1f
   val position = (s?.position ?: 0L) + if(s?.state == PlaybackState.STATE_PLAYING && s.lastPositionUpdateTime > 0) ((SystemClock.elapsedRealtime()-s.lastPositionUpdateTime).coerceAtLeast(0)*speed).toLong() else 0L
@@ -224,8 +226,8 @@ class MediaSessionTracker(private val context:Context) {
    .put("durationMs",duration).put("positionMs",position.coerceAtLeast(0)).put("speed",speed)
    .put("state",if(s?.state==PlaybackState.STATE_PLAYING) "playing" else if(s?.state==PlaybackState.STATE_PAUSED) "paused" else "stopped")
    .put("commands",JSONArray(commands))
-  data.put("favoriteKnown",rating?.ratingStyle==Rating.RATING_HEART&&rating.isRated)
-   .put("favorite",rating?.ratingStyle==Rating.RATING_HEART&&rating.hasHeart())
+  data.put("favoriteKnown",favCap.favoriteKnown)
+   .put("favorite",favCap.favorited)
    .put("phoneLyrics",PhoneLyrics.read(m,runCatching{c.extras}.getOrNull()))
   data.put("phoneTranslation",PhoneLyrics.translated(data.optString("phoneLyrics")))
   val volume=volumeState(c.playbackInfo);data.put("volume",volume.optInt("volume")).put("maxVolume",volume.optInt("maxVolume"))
@@ -255,10 +257,11 @@ class MediaSessionTracker(private val context:Context) {
      val value=payload.optDouble("value",Double.NaN)
      if(value!=0.0&&value!=1.0)return "invalid_favorite"
      if(payload.optString("sessionId")!=c.packageName+":"+c.sessionToken.hashCode() || payload.optString("title")!=c.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty() || payload.optString("artist")!=c.metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty() || payload.optString("album")!=c.metadata?.getString(MediaMetadata.METADATA_KEY_ALBUM).orEmpty())return "track_changed"
-     val rating=runCatching{c.metadata?.getRating(MediaMetadata.METADATA_KEY_USER_RATING)}.getOrNull()
-     if(((c.playbackState?.actions?:0L) and PlaybackState.ACTION_SET_RATING)==0L || (c.ratingType!=Rating.RATING_HEART&&rating?.ratingStyle!=Rating.RATING_HEART))return "unsupported"
-     t.setRating(Rating.newHeartRating(value==1.0))
-     handler.removeCallbacks(ratingRefresh);handler.postDelayed(ratingRefresh,250)
+     val err=FavoriteController.execute(context,c,value==1.0)
+     if(err!=null)return err
+     handler.removeCallbacks(ratingRefresh)
+     handler.postDelayed(ratingRefresh,250)
+     handler.postDelayed(ratingRefresh,750)
     }
     "seek" -> { val value=payload.optLong("positionMs",payload.optLong("value",-1));val duration=Hub.media.value.optLong("durationMs");if(value<0 || duration>0 && value>duration) return "invalid_position";t.seekTo(value) }
     "volume" -> { val value=payload.optDouble("volume",payload.optDouble("value",-1.0));if(!ProtocolGuard.volumeValid(value)) return "invalid_volume";if(c.playbackInfo?.playbackType==MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE)c.setVolumeTo(kotlin.math.round(value*(c.playbackInfo?.maxVolume?:0)).toInt(),0)

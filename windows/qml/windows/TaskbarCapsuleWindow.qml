@@ -4,6 +4,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Effects
 import DroidMediaLink 1.0 as NativeFrame
+import "../components"
 import "../components/Icons.js" as Icons
 
 Window {
@@ -18,19 +19,53 @@ Window {
     property bool previewHover: false
 
     signal openMainRequested()
+    signal settingsRequested()
 
-    readonly property int capsuleWidth: 230
-    readonly property int capsuleHeight: 40
+    TypographyTokens { id: capsuleType }
+
+    readonly property int capsuleWidth: Math.max(180, Math.min(480, Math.round(Number(pref("taskbarCapsule/maxWidth", 230)))))
+    readonly property int capsuleHeight: Math.max(32, Math.min(56, Math.round(Number(pref("taskbarCapsule/height", 40)))))
+    readonly property int coverSize: Math.max(22, Math.min(36, capsuleHeight - 12))
+    readonly property int coverMargin: Math.round((capsuleHeight - coverSize) * 0.5)
     readonly property bool enabledSetting: pref("taskbarCapsule/enabled", false) === true
     readonly property string anchorSetting: String(pref("taskbarCapsule/anchor", "left"))
     readonly property int offsetXSetting: Number(pref("taskbarCapsule/offsetX", 0))
     readonly property int offsetYSetting: Number(pref("taskbarCapsule/offsetY", 0))
     readonly property bool lockedSetting: pref("taskbarCapsule/locked", true) === true
+    readonly property bool lyricModeEnabled: pref("taskbarCapsule/lyricMode", false) === true
+    readonly property string lyricSubMode: String(pref("taskbarCapsule/lyricSubMode", "translation"))
+    readonly property string lyricLongLine: String(pref("taskbarCapsule/longLine", "scroll"))
     readonly property bool lightTaskbar: capsuleController.systemUsesLightTheme
     readonly property bool shouldShow: enabledSetting && !capsuleController.shouldAutoHide
     readonly property color primaryTextColor: lightTaskbar ? "#1A1A1A" : "#FFFFFF"
-    readonly property bool controlsHovered: prevBtn.hovered || playBtn.hovered || nextBtn.hovered
+    readonly property bool controlsHovered: favBtn.hovered || prevBtn.hovered || playBtn.hovered || nextBtn.hovered
     readonly property bool hoveredState: previewHover || capsuleHover.hovered || controlsHovered || capsuleController.dragging || contextMenuWindow.visible
+    readonly property bool isFavorited: controller && controller.favoriteKnown && controller.favorited
+
+    // Lyric data resolution for Lyric Mode
+    readonly property var lyricRows: controller ? controller.lyrics : []
+    readonly property int currentLyricIndex: controller ? controller.currentLine : -1
+    readonly property bool hasLyrics: lyricRows && lyricRows.length > 0
+    readonly property var activeLyricRow: (hasLyrics && currentLyricIndex >= 0 && currentLyricIndex < lyricRows.length) ? lyricRows[currentLyricIndex] : null
+    readonly property var nextLyricRow: (hasLyrics && currentLyricIndex >= 0 && currentLyricIndex + 1 < lyricRows.length) ? lyricRows[currentLyricIndex + 1] : null
+    readonly property string songTitleText: (controller && controller.title) ? controller.title : qsTranslate("Main", "No media")
+    readonly property string songArtistText: (controller && controller.artist) ? controller.artist : ""
+    readonly property string currentLyricText: activeLyricRow ? String(activeLyricRow.text || "").trim() : ""
+    readonly property string currentLyricTranslation: activeLyricRow ? String(activeLyricRow.translation || "").trim() : ""
+    readonly property string nextLyricText: nextLyricRow ? String(nextLyricRow.text || "").trim() : ""
+
+    readonly property bool lyricActive: lyricModeEnabled && hasLyrics && currentLyricText.length > 0
+    readonly property string lyricLine1: {
+        if (!lyricActive) return songTitleText
+        if (lyricSubMode === "single") return songTitleText
+        return currentLyricText
+    }
+    readonly property string lyricLine2: {
+        if (!lyricActive) return songArtistText
+        if (lyricSubMode === "single") return currentLyricText
+        if (lyricSubMode === "translation" && currentLyricTranslation.length > 0) return currentLyricTranslation
+        return nextLyricText
+    }
 
     property real hoverProgress: hoveredState ? 1 : 0
     property real revealOpacity: 0
@@ -58,6 +93,15 @@ Window {
         return controller && controller.online && controller.commands.indexOf(cmd) >= 0
     }
 
+    function resolvedFont(sample) {
+        return capsuleType.resolvedFamily(sample || "", "Segoe UI Variable Text")
+    }
+
+    function syncLyricClock() {
+        if (controller && typeof controller.setLyricsVisible === "function")
+            controller.setLyricsVisible("taskbarCapsule", visible && lyricModeEnabled)
+    }
+
     function resetPosition() {
         if (!controller) return
         controller.setSetting("taskbarCapsule/anchor", "left")
@@ -81,6 +125,7 @@ Window {
                 hideAfterFade.restart()
             }
         }
+        syncLyricClock()
     }
 
     width: capsuleWidth
@@ -96,7 +141,12 @@ Window {
     transientParent: null
 
     Component.onCompleted: Qt.callLater(syncVisibility)
+    Component.onDestruction: if (controller && typeof controller.setLyricsVisible === "function") controller.setLyricsVisible("taskbarCapsule", false)
     onShouldShowChanged: syncVisibility()
+    onVisibleChanged: syncLyricClock()
+    onLyricModeEnabledChanged: syncLyricClock()
+    onCapsuleWidthChanged: if (visible) Qt.callLater(capsuleController.reposition)
+    onCapsuleHeightChanged: if (visible) Qt.callLater(capsuleController.reposition)
     onClosing: function(event) {
         event.accepted = false
         if (controller) controller.setSetting("taskbarCapsule/enabled", false)
@@ -119,6 +169,102 @@ Window {
             if (!capsuleWindow.controller) return
             capsuleWindow.controller.setSetting("taskbarCapsule/offsetX", newOffsetX)
             capsuleWindow.controller.setSetting("taskbarCapsule/offsetY", newOffsetY)
+        }
+    }
+
+    // Single lyric line supporting scroll / shrink / elide long-line strategies and crisp CJK font resolution
+    component LyricTextLine: Item {
+        id: lLine
+        property string text: ""
+        property int basePixelSize: 12
+        property int fontWeight: Font.DemiBold
+        property real lineOpacity: 1.0
+        property string longLineMode: "scroll" // "scroll" | "shrink" | "elide"
+        property bool animateScroll: false
+
+        clip: true
+
+        readonly property string faceFamily: capsuleWindow.resolvedFont(text)
+        readonly property real naturalWidth: lineMeasure.implicitWidth
+        readonly property real shrinkFactor: (longLineMode === "shrink" && naturalWidth > width && width > 1)
+            ? Math.max(0.72, width / naturalWidth)
+            : 1.0
+        readonly property int effectivePixelSize: Math.max(9, Math.round(basePixelSize * shrinkFactor))
+        readonly property bool shouldScroll: longLineMode === "scroll" && animateScroll && naturalWidth > width + 2
+            && capsuleWindow.visible && capsuleWindow.motion
+        readonly property real marqueeGap: 40
+        readonly property real loopDistance: naturalWidth + marqueeGap
+        property real scrollOffset: 0
+
+        onTextChanged: {
+            lineMarquee.stop()
+            scrollOffset = 0
+            if (shouldScroll) lineMarquee.restart()
+        }
+        onShouldScrollChanged: {
+            if (shouldScroll) {
+                scrollOffset = 0
+                lineMarquee.restart()
+            } else {
+                lineMarquee.stop()
+                scrollOffset = 0
+            }
+        }
+
+        Text {
+            id: lineMeasure
+            visible: false
+            text: lLine.text
+            textFormat: Text.PlainText
+            font.family: lLine.faceFamily
+            font.pixelSize: lLine.basePixelSize
+            font.weight: lLine.fontWeight
+            font.contextFontMerging: true
+        }
+
+        SequentialAnimation {
+            id: lineMarquee
+            loops: Animation.Infinite
+            PauseAnimation { duration: 600 }
+            NumberAnimation {
+                target: lLine
+                property: "scrollOffset"
+                from: 0
+                to: lLine.loopDistance
+                duration: Math.max(2200, Math.round(lLine.loopDistance / 36.0 * 1000))
+                easing.type: Easing.Linear
+            }
+            ScriptAction { script: lLine.scrollOffset = 0 }
+        }
+
+        Text {
+            id: primaryCopy
+            x: -lLine.scrollOffset
+            anchors.verticalCenter: parent.verticalCenter
+            width: lLine.shouldScroll ? implicitWidth : lLine.width
+            text: lLine.text
+            textFormat: Text.PlainText
+            color: capsuleWindow.primaryTextColor
+            opacity: lLine.lineOpacity
+            font.family: lLine.faceFamily
+            font.pixelSize: lLine.effectivePixelSize
+            font.weight: lLine.fontWeight
+            font.contextFontMerging: true
+            elide: lLine.shouldScroll ? Text.ElideNone : Text.ElideRight
+        }
+
+        Text {
+            visible: lLine.scrollOffset > 0.5
+            x: primaryCopy.x + lLine.loopDistance
+            anchors.verticalCenter: parent.verticalCenter
+            text: lLine.text
+            textFormat: Text.PlainText
+            color: capsuleWindow.primaryTextColor
+            opacity: lLine.lineOpacity
+            font.family: lLine.faceFamily
+            font.pixelSize: lLine.effectivePixelSize
+            font.weight: lLine.fontWeight
+            font.contextFontMerging: true
         }
     }
 
@@ -150,7 +296,7 @@ Window {
                 : Qt.rgba(1, 1, 1, 0.102 * capsuleWindow.hoverProgress)
         }
 
-        // Background mouse area for dragging (unlocked or Alt+drag) & right-click menu
+        // Background mouse area for click-to-open-main, dragging (unlocked or Alt+drag), & right-click menu
         MouseArea {
             id: capsuleInteraction
             anchors.fill: parent
@@ -201,13 +347,13 @@ Window {
             }
         }
 
-        // Left cover art (28x28, radius 4, margin 6)
+        // Left cover art (scales cleanly with capsuleHeight, radius 4)
         Item {
             id: coverContainer
-            x: 6
+            x: capsuleWindow.coverMargin
             anchors.verticalCenter: parent.verticalCenter
-            width: 28
-            height: 28
+            width: capsuleWindow.coverSize
+            height: capsuleWindow.coverSize
             opacity: capsuleWindow.controller && capsuleWindow.controller.playing ? 1.0 : 0.6
             Behavior on opacity {
                 NumberAnimation {
@@ -312,158 +458,290 @@ Window {
             }
         }
 
-        // Two-line text area (title + artist) with GPU horizontal fade-out before the 3 transport buttons.
-        // Buttons occupy capsule x=[142..224], i.e. textArea x=[100..180].
-        // Fade runs from x=72 (0.40) to x=97 (0.54); x=[97..180] is strictly alpha=0.0 on hover.
+        // Two-line text area with dynamic GPU horizontal fade before transport buttons
         Item {
             id: textArea
-            x: 42
+            x: coverContainer.x + coverContainer.width + 8
             anchors.verticalCenter: parent.verticalCenter
-            width: capsuleWindow.capsuleWidth - 42 - 8
-            height: 30
+            width: Math.max(40, capsuleWindow.capsuleWidth - x - 8)
+            height: Math.min(capsuleWindow.capsuleHeight - 6, 32)
             clip: true
+
+            readonly property real buttonsLeftInText: Math.max(20, (capsuleWindow.capsuleWidth - 6 - transportRow.width) - x)
+            readonly property real fadeEndUV: Math.max(0.12, Math.min(0.96, (buttonsLeftInText - 2) / Math.max(1, width)))
+            readonly property real fadeStartUV: Math.max(0.02, fadeEndUV - (24.0 / Math.max(1, width)))
 
             layer.enabled: capsuleWindow.hoverProgress > 0.001 && GraphicsInfo.api !== GraphicsInfo.Software
             layer.smooth: true
             layer.effect: ShaderEffect {
-                readonly property vector4d fade: Qt.vector4d(0.40, 0.54, capsuleWindow.hoverProgress, 0.0)
+                readonly property vector4d fade: Qt.vector4d(textArea.fadeStartUV, textArea.fadeEndUV, capsuleWindow.hoverProgress, 0.0)
                 fragmentShader: "qrc:/qt/qml/DroidMediaLink/shaders/capsulefade.frag.qsb"
             }
 
-            // Title row: stationary with ellipsis at rest; continuous seamless double-text marquee on hover
+            // Layer A: Whole-block upward-scrolling lyric pair (visible when lyricActive & not hovered)
             Item {
-                id: titleClip
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                height: 16
+                id: lyricBlockContainer
+                anchors.fill: parent
                 clip: true
+                opacity: capsuleWindow.lyricActive ? (1.0 - capsuleWindow.hoverProgress) : 0.0
+                visible: opacity > 0.01
 
-                readonly property string titleString: (capsuleWindow.controller && capsuleWindow.controller.title)
-                    ? capsuleWindow.controller.title
-                    : qsTranslate("Main", "No media")
-                readonly property real hoverVisibleWidth: Math.max(40, textArea.width - 88)
-                readonly property bool overflowOnHover: titleMetrics.implicitWidth > hoverVisibleWidth
-                readonly property bool hoverMarqueeActive: capsuleWindow.hoveredState && overflowOnHover
-                    && capsuleWindow.visible && capsuleWindow.motion
-                readonly property real marqueeGap: 40
-                readonly property real loopDistance: titleMetrics.implicitWidth + marqueeGap
-                property real scrollOffset: 0
+                property string curL1: capsuleWindow.lyricLine1
+                property string curL2: capsuleWindow.lyricLine2
+                property string prevL1: ""
+                property string prevL2: ""
+                property real blockProgress: 1.0
+                readonly property string pairKey: capsuleWindow.lyricLine1 + "\n" + capsuleWindow.lyricLine2
 
-                onTitleStringChanged: {
-                    marqueeAnim.stop()
-                    returnToStartAnim.stop()
-                    scrollOffset = 0
-                    if (hoverMarqueeActive)
-                        marqueeAnim.restart()
-                }
-
-                onHoverMarqueeActiveChanged: {
-                    if (hoverMarqueeActive) {
-                        returnToStartAnim.stop()
-                        scrollOffset = 0
-                        marqueeAnim.restart()
+                onPairKeyChanged: {
+                    if (!capsuleWindow.lyricActive) {
+                        curL1 = capsuleWindow.lyricLine1
+                        curL2 = capsuleWindow.lyricLine2
+                        prevL1 = ""
+                        prevL2 = ""
+                        blockProgress = 1.0
+                        return
+                    }
+                    if (capsuleWindow.lyricLine1 === curL1 && capsuleWindow.lyricLine2 === curL2)
+                        return
+                    if (capsuleWindow.motion && capsuleWindow.visible && (curL1.length > 0 || curL2.length > 0)) {
+                        prevL1 = curL1
+                        prevL2 = curL2
+                        curL1 = capsuleWindow.lyricLine1
+                        curL2 = capsuleWindow.lyricLine2
+                        wholeBlockSlide.stop()
+                        blockProgress = 0.0
+                        wholeBlockSlide.start()
                     } else {
-                        marqueeAnim.stop()
-                        if (scrollOffset > 0.5 && capsuleWindow.motion && capsuleWindow.visible) {
-                            returnToStartAnim.from = scrollOffset
-                            returnToStartAnim.to = 0
-                            returnToStartAnim.restart()
-                        } else {
-                            returnToStartAnim.stop()
-                            scrollOffset = 0
-                        }
+                        prevL1 = ""
+                        prevL2 = ""
+                        curL1 = capsuleWindow.lyricLine1
+                        curL2 = capsuleWindow.lyricLine2
+                        blockProgress = 1.0
                     }
-                }
-
-                Text {
-                    id: titleMetrics
-                    visible: false
-                    text: titleClip.titleString
-                    textFormat: Text.PlainText
-                    font.family: "Segoe UI Variable Text"
-                    font.pixelSize: 12
-                    font.weight: Font.DemiBold
-                }
-
-                SequentialAnimation {
-                    id: marqueeAnim
-                    loops: Animation.Infinite
-                    PauseAnimation { duration: 300 }
-                    NumberAnimation {
-                        target: titleClip
-                        property: "scrollOffset"
-                        from: 0
-                        to: titleClip.loopDistance
-                        duration: Math.max(1800, Math.round(titleClip.loopDistance / 40.0 * 1000))
-                        easing.type: Easing.Linear
-                    }
-                    ScriptAction { script: titleClip.scrollOffset = 0 }
                 }
 
                 NumberAnimation {
-                    id: returnToStartAnim
-                    target: titleClip
-                    property: "scrollOffset"
-                    duration: 160
+                    id: wholeBlockSlide
+                    target: lyricBlockContainer
+                    property: "blockProgress"
+                    from: 0.0
+                    to: 1.0
+                    duration: 300
                     easing.type: Easing.OutCubic
+                    onFinished: {
+                        lyricBlockContainer.prevL1 = ""
+                        lyricBlockContainer.prevL2 = ""
+                    }
                 }
 
-                Text {
-                    id: titlePrimary
-                    x: -titleClip.scrollOffset
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: (capsuleWindow.hoveredState || titleClip.scrollOffset > 0.5)
-                        ? implicitWidth
-                        : titleClip.width
-                    text: titleClip.titleString
-                    textFormat: Text.PlainText
-                    color: capsuleWindow.primaryTextColor
-                    font.family: "Segoe UI Variable Text"
-                    font.pixelSize: 12
-                    font.weight: Font.DemiBold
-                    elide: (capsuleWindow.hoveredState || titleClip.scrollOffset > 0.5)
-                        ? Text.ElideNone
-                        : Text.ElideRight
+                // Outgoing 2-line block scrolling upward as a single cohesive unit
+                Item {
+                    visible: (lyricBlockContainer.prevL1.length > 0 || lyricBlockContainer.prevL2.length > 0) && lyricBlockContainer.blockProgress < 0.99
+                    x: 0
+                    y: -lyricBlockContainer.blockProgress * lyricBlockContainer.height
+                    width: parent.width
+                    height: parent.height
+                    opacity: 1.0 - lyricBlockContainer.blockProgress
+
+                    LyricTextLine {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        height: Math.round(parent.height * 0.52)
+                        text: lyricBlockContainer.prevL1
+                        basePixelSize: 12
+                        fontWeight: Font.DemiBold
+                        lineOpacity: 1.0
+                        longLineMode: capsuleWindow.lyricLongLine
+                        animateScroll: false
+                    }
+
+                    LyricTextLine {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        height: parent.height - Math.round(parent.height * 0.52)
+                        text: lyricBlockContainer.prevL2
+                        basePixelSize: 11
+                        fontWeight: Font.Medium
+                        lineOpacity: 0.84
+                        longLineMode: capsuleWindow.lyricLongLine
+                        animateScroll: false
+                    }
                 }
 
-                Text {
-                    id: titleSecondary
-                    visible: titleClip.hoverMarqueeActive || titleClip.scrollOffset > 0.5
-                    x: titlePrimary.x + titleClip.loopDistance
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: titleClip.titleString
-                    textFormat: Text.PlainText
-                    color: capsuleWindow.primaryTextColor
-                    font.family: "Segoe UI Variable Text"
-                    font.pixelSize: 12
-                    font.weight: Font.DemiBold
+                // Incoming / active 2-line block scrolling upward from below as one cohesive unit
+                Item {
+                    x: 0
+                    y: (1.0 - lyricBlockContainer.blockProgress) * lyricBlockContainer.height
+                    width: parent.width
+                    height: parent.height
+                    opacity: lyricBlockContainer.blockProgress
+
+                    LyricTextLine {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        height: Math.round(parent.height * 0.52)
+                        text: lyricBlockContainer.curL1
+                        basePixelSize: 12
+                        fontWeight: Font.DemiBold
+                        lineOpacity: 1.0
+                        longLineMode: capsuleWindow.lyricLongLine
+                        animateScroll: lyricBlockContainer.visible && !capsuleWindow.hoveredState
+                    }
+
+                    LyricTextLine {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        height: parent.height - Math.round(parent.height * 0.52)
+                        text: lyricBlockContainer.curL2
+                        basePixelSize: 11
+                        fontWeight: Font.Medium
+                        lineOpacity: 0.84
+                        longLineMode: capsuleWindow.lyricLongLine
+                        animateScroll: lyricBlockContainer.visible && !capsuleWindow.hoveredState
+                    }
                 }
             }
 
-            // Artist row (strictly artist only, no status suffix)
-            Text {
-                id: artistLabel
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                height: 14
-                text: capsuleWindow.controller ? capsuleWindow.controller.artist : ""
-                textFormat: Text.PlainText
-                color: capsuleWindow.primaryTextColor
-                opacity: 0.65
-                font.family: "Segoe UI Variable Text"
-                font.pixelSize: 11
-                font.weight: Font.Normal
-                elide: Text.ElideRight
-                verticalAlignment: Text.AlignVCenter
+            // Layer B: Original Song Title + Artist (always visible outside lyric mode; fades in on hover during lyric mode)
+            Item {
+                id: metaBlock
+                anchors.fill: parent
+                opacity: capsuleWindow.lyricActive ? capsuleWindow.hoverProgress : 1.0
+                visible: opacity > 0.01
+
+                // Title row: stationary with ellipsis at rest; continuous seamless double-text marquee on hover
+                Item {
+                    id: titleClip
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    height: Math.round(parent.height * 0.52)
+                    clip: true
+
+                    readonly property string titleFamily: capsuleWindow.resolvedFont(capsuleWindow.songTitleText)
+                    readonly property real hoverVisibleWidth: Math.max(36, textArea.buttonsLeftInText - 6)
+                    readonly property bool overflowOnHover: titleMetrics.implicitWidth > hoverVisibleWidth
+                    readonly property bool hoverMarqueeActive: capsuleWindow.hoveredState && overflowOnHover
+                        && capsuleWindow.visible && capsuleWindow.motion && metaBlock.visible
+                    readonly property real marqueeGap: 40
+                    readonly property real loopDistance: titleMetrics.implicitWidth + marqueeGap
+                    property real scrollOffset: 0
+
+                    onHoverMarqueeActiveChanged: {
+                        if (hoverMarqueeActive) {
+                            titleReturnAnim.stop()
+                            scrollOffset = 0
+                            titleMarqueeAnim.restart()
+                        } else {
+                            titleMarqueeAnim.stop()
+                            if (scrollOffset > 0.5 && capsuleWindow.motion && capsuleWindow.visible) {
+                                titleReturnAnim.from = scrollOffset
+                                titleReturnAnim.to = 0
+                                titleReturnAnim.restart()
+                            } else {
+                                titleReturnAnim.stop()
+                                scrollOffset = 0
+                            }
+                        }
+                    }
+
+                    Text {
+                        id: titleMetrics
+                        visible: false
+                        text: capsuleWindow.songTitleText
+                        textFormat: Text.PlainText
+                        font.family: titleClip.titleFamily
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                        font.contextFontMerging: true
+                    }
+
+                    SequentialAnimation {
+                        id: titleMarqueeAnim
+                        loops: Animation.Infinite
+                        PauseAnimation { duration: 300 }
+                        NumberAnimation {
+                            target: titleClip
+                            property: "scrollOffset"
+                            from: 0
+                            to: titleClip.loopDistance
+                            duration: Math.max(1800, Math.round(titleClip.loopDistance / 40.0 * 1000))
+                            easing.type: Easing.Linear
+                        }
+                        ScriptAction { script: titleClip.scrollOffset = 0 }
+                    }
+
+                    NumberAnimation {
+                        id: titleReturnAnim
+                        target: titleClip
+                        property: "scrollOffset"
+                        duration: 160
+                        easing.type: Easing.OutCubic
+                    }
+
+                    Text {
+                        id: metaTitlePrimary
+                        x: -titleClip.scrollOffset
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: (capsuleWindow.hoveredState || titleClip.scrollOffset > 0.5)
+                            ? implicitWidth
+                            : titleClip.width
+                        text: capsuleWindow.songTitleText
+                        textFormat: Text.PlainText
+                        color: capsuleWindow.primaryTextColor
+                        font.family: titleClip.titleFamily
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                        font.contextFontMerging: true
+                        elide: (capsuleWindow.hoveredState || titleClip.scrollOffset > 0.5)
+                            ? Text.ElideNone
+                            : Text.ElideRight
+                    }
+
+                    Text {
+                        visible: titleClip.scrollOffset > 0.5
+                        x: metaTitlePrimary.x + titleClip.loopDistance
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: capsuleWindow.songTitleText
+                        textFormat: Text.PlainText
+                        color: capsuleWindow.primaryTextColor
+                        font.family: titleClip.titleFamily
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                        font.contextFontMerging: true
+                    }
+                }
+
+                // Artist row
+                Text {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    height: parent.height - titleClip.height
+                    text: capsuleWindow.songArtistText
+                    textFormat: Text.PlainText
+                    color: capsuleWindow.primaryTextColor
+                    opacity: 0.72
+                    font.family: capsuleWindow.resolvedFont(capsuleWindow.songArtistText)
+                    font.pixelSize: 11
+                    font.weight: Font.Normal
+                    font.contextFontMerging: true
+                    elide: Text.ElideRight
+                    verticalAlignment: Text.AlignVCenter
+                }
             }
         }
 
         // Win11 native solid rounded transport button
         component CapsuleIconButton: Item {
             id: btn
-            property string kind: "play" // "previous" | "play" | "pause" | "next"
+            property string kind: "play" // "heart" | "previous" | "play" | "pause" | "next"
+            property bool filled: false
             property string accessibleLabel: ""
             property bool actionEnabled: true
             readonly property alias hovered: btnHover.hovered
@@ -488,31 +766,37 @@ Window {
                 Behavior on color { ColorAnimation { duration: capsuleWindow.motion ? 100 : 0 } }
             }
 
-            // Solid Fluent SVG glyph (12x12, rasterized at 24x24 — immune to hide/re-show RHI teardown)
+            // Solid Fluent SVG glyph (13x13, PreserveAspectFit — immune to hide/re-show RHI teardown)
             Image {
                 anchors.centerIn: parent
-                width: 12
-                height: 12
-                sourceSize: Qt.size(24, 24)
+                width: 13
+                height: 13
+                fillMode: Image.PreserveAspectFit
+                sourceSize: Qt.size(26, 26)
                 smooth: true
                 opacity: btn.actionEnabled ? 0.96 : 0.36
                 readonly property string fillHex: encodeURIComponent(capsuleWindow.primaryTextColor.toString())
                 readonly property string svgBody: {
+                    if (btn.kind === "heart") {
+                        return btn.filled
+                            ? "<path d='M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z' fill='" + fillHex + "'/>"
+                            : "<path d='M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z' fill='none' stroke='" + fillHex + "' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/>"
+                    }
                     if (btn.kind === "pause") {
-                        return "<rect x='2.5' y='1.5' width='2.8' height='9' rx='1.1' fill='" + fillHex + "'/>"
-                             + "<rect x='6.7' y='1.5' width='2.8' height='9' rx='1.1' fill='" + fillHex + "'/>"
+                        return "<rect x='5' y='3' width='5.2' height='18' rx='2.2' fill='" + fillHex + "'/>"
+                             + "<rect x='13.8' y='3' width='5.2' height='18' rx='2.2' fill='" + fillHex + "'/>"
                     }
                     if (btn.kind === "play") {
-                        return "<path d='M3.0 1.6C3.0 0.95 3.72 0.56 4.28 0.9L10.65 5.3C11.15 5.64 11.15 6.36 10.65 6.7L4.28 11.1C3.72 11.44 3.0 11.05 3.0 10.4Z' fill='" + fillHex + "'/>"
+                        return "<path d='M6 3.2C6 1.9 7.44 1.12 8.56 1.8L21.3 10.6C22.3 11.28 22.3 12.72 21.3 13.4L8.56 22.2C7.44 22.88 6 22.1 6 20.8Z' fill='" + fillHex + "'/>"
                     }
                     if (btn.kind === "previous") {
-                        return "<rect x='1.2' y='1.7' width='1.8' height='8.6' rx='0.9' fill='" + fillHex + "'/>"
-                             + "<path d='M10.6 2.1C10.6 1.52 9.95 1.18 9.46 1.5L4.05 5.38C3.6 5.68 3.6 6.32 4.05 6.62L9.46 10.5C9.95 10.82 10.6 10.48 10.6 9.9Z' fill='" + fillHex + "'/>"
+                        return "<rect x='2.4' y='3.4' width='3.6' height='17.2' rx='1.8' fill='" + fillHex + "'/>"
+                             + "<path d='M21.2 4.2C21.2 3.04 19.9 2.36 18.92 3L8.1 10.76C7.2 11.36 7.2 12.64 8.1 13.24L18.92 21C19.9 21.64 21.2 20.96 21.2 19.8Z' fill='" + fillHex + "'/>"
                     }
-                    return "<path d='M1.4 2.1C1.4 1.52 2.05 1.18 2.54 1.5L7.95 5.38C8.4 5.68 8.4 6.32 7.95 6.62L2.54 10.5C2.05 10.82 1.4 10.48 1.4 9.9Z' fill='" + fillHex + "'/>"
-                         + "<rect x='9.0' y='1.7' width='1.8' height='8.6' rx='0.9' fill='" + fillHex + "'/>"
+                    return "<path d='M2.8 4.2C2.8 3.04 4.1 2.36 5.08 3L15.9 10.76C16.8 11.36 16.8 12.64 15.9 13.24L5.08 21C4.1 21.64 2.8 20.96 2.8 19.8Z' fill='" + fillHex + "'/>"
+                         + "<rect x='18' y='3.4' width='3.6' height='17.2' rx='1.8' fill='" + fillHex + "'/>"
                 }
-                source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'>" + svgBody + "</svg>"
+                source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>" + svgBody + "</svg>"
             }
 
             MouseArea {
@@ -577,6 +861,22 @@ Window {
             visible: opacity > 0.01
             enabled: capsuleWindow.hoverProgress > 0.5
             transform: Translate { x: (1.0 - capsuleWindow.hoverProgress) * 4.0 }
+
+            CapsuleIconButton {
+                id: favBtn
+                objectName: "capsuleFavoriteButton"
+                visible: capsuleWindow.supports("favorite")
+                kind: "heart"
+                filled: capsuleWindow.isFavorited
+                accessibleLabel: capsuleWindow.isFavorited
+                    ? qsTranslate("Main", "Remove from favorites")
+                    : qsTranslate("Main", "Add to favorites")
+                actionEnabled: visible
+                onClicked: {
+                    if (capsuleWindow.controller.favoritePending) return
+                    capsuleWindow.controller.command("favorite", capsuleWindow.isFavorited ? 0 : 1)
+                }
+            }
 
             CapsuleIconButton {
                 id: prevBtn
@@ -653,7 +953,7 @@ Window {
     Window {
         id: contextMenuWindow
         objectName: "taskbarCapsuleMenu"
-        width: 176
+        width: 188
         height: menuColumn.implicitHeight + 12
         visible: false
         color: "transparent"
@@ -697,6 +997,7 @@ Window {
                 property string label: ""
                 property string iconName: ""
                 property bool checked: false
+                property bool indented: false
                 signal triggered()
 
                 Layout.fillWidth: true
@@ -716,7 +1017,7 @@ Window {
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 12
+                    anchors.leftMargin: itemRow.indented ? 22 : 12
                     anchors.rightMargin: 12
                     spacing: 8
 
@@ -734,7 +1035,7 @@ Window {
                         text: itemRow.label
                         textFormat: Text.PlainText
                         color: capsuleWindow.primaryTextColor
-                        font.family: "Segoe UI Variable Text"
+                        font.family: "Microsoft YaHei UI"
                         font.pixelSize: 13
                         elide: Text.ElideRight
                         renderType: Text.NativeRendering
@@ -770,6 +1071,54 @@ Window {
                 spacing: 1
 
                 MenuRow {
+                    visible: capsuleWindow.supports("favorite")
+                    label: capsuleWindow.isFavorited
+                        ? qsTranslate("Main", "Remove from favorites")
+                        : qsTranslate("Main", "Add to favorites")
+                    iconName: "heart"
+                    checked: capsuleWindow.isFavorited
+                    onTriggered: {
+                        if (capsuleWindow.controller.favoritePending) return
+                        capsuleWindow.controller.command("favorite", capsuleWindow.isFavorited ? 0 : 1)
+                    }
+                }
+
+                MenuSeparator { visible: capsuleWindow.supports("favorite") }
+
+                MenuRow {
+                    label: qsTranslate("Main", "Lyric mode")
+                    iconName: "captions"
+                    checked: capsuleWindow.lyricModeEnabled
+                    onTriggered: capsuleWindow.controller.setSetting("taskbarCapsule/lyricMode", !capsuleWindow.lyricModeEnabled)
+                }
+
+                MenuRow {
+                    visible: capsuleWindow.lyricModeEnabled
+                    indented: true
+                    label: qsTranslate("Main", "Original mode")
+                    checked: capsuleWindow.lyricSubMode === "original"
+                    onTriggered: capsuleWindow.controller.setSetting("taskbarCapsule/lyricSubMode", "original")
+                }
+
+                MenuRow {
+                    visible: capsuleWindow.lyricModeEnabled
+                    indented: true
+                    label: qsTranslate("Main", "Translation mode")
+                    checked: capsuleWindow.lyricSubMode === "translation"
+                    onTriggered: capsuleWindow.controller.setSetting("taskbarCapsule/lyricSubMode", "translation")
+                }
+
+                MenuRow {
+                    visible: capsuleWindow.lyricModeEnabled
+                    indented: true
+                    label: qsTranslate("Main", "Single-line mode")
+                    checked: capsuleWindow.lyricSubMode === "single"
+                    onTriggered: capsuleWindow.controller.setSetting("taskbarCapsule/lyricSubMode", "single")
+                }
+
+                MenuSeparator {}
+
+                MenuRow {
                     label: capsuleWindow.lockedSetting
                         ? qsTranslate("Main", "Unlock position")
                         : qsTranslate("Main", "Lock position")
@@ -798,6 +1147,12 @@ Window {
                 }
 
                 MenuSeparator {}
+
+                MenuRow {
+                    label: qsTranslate("Main", "More settings")
+                    iconName: "settings"
+                    onTriggered: capsuleWindow.settingsRequested()
+                }
 
                 MenuRow {
                     label: qsTranslate("Main", "Reset position")
