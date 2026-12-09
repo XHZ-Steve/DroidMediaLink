@@ -5,6 +5,7 @@
 - Switch taskbar capsule lyrics to the same timeline-synchronized S-curve scrolling as the home view and continuous 3-slot line rolling in Original mode; keep the title stationary in Single-line mode and elide the next line in Original mode.
 - Add taskbar capsule frame-rate limit (60 fps default), performance mode (no animations, timeline-synced character stepping), low-res phone cover binding to eliminate HD swap flicker, and GPU/polling optimizations.
 - Add fullscreen and borderless windowed fullscreen auto-hide detection for the taskbar capsule.
+- Fix update checks behind rate-limited proxies/VPNs via official GitHub web redirect + `SHA256SUMS.txt` fallback on both Windows and Android, and replace the Windows checking popup with an inline button spinner that switches to an Update button when a newer release is found.
 - Fix Android Lint API 28 guard on `Icon.getResId()`. Windows and Android report 1.3.1, and Android uses build 7.
 
 ## 1.3.0 — 2026-12-09

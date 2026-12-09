@@ -40,11 +40,37 @@ internal object ReleaseUpdates {
   connection.setRequestProperty("Accept","application/vnd.github+json")
   return connection
  }
+ private fun checkViaWebRedirect(current:InstalledVersion):ReleaseAsset? {
+  val head=connect("https://github.com/XHZ-Steve/DroidMediaLink/releases/latest").apply {
+   requestMethod="HEAD";instanceFollowRedirects=true
+  }
+  val tag=try {
+   if(head.responseCode !in 200..399)error("HTTP ${head.responseCode}")
+   val match=Regex("^/XHZ-Steve/DroidMediaLink/releases/tag/(v?[0-9]+(?:\\.[0-9]+){0,3})$").matchEntire(head.url.path)
+   match?.groupValues?.get(1)?:error("Missing release tag")
+  } finally { head.disconnect() }
+  if(!newer(tag,current.name))return null
+  val sumConn=connect("https://github.com/XHZ-Steve/DroidMediaLink/releases/download/$tag/SHA256SUMS.txt")
+  val text=try {
+   if(sumConn.responseCode!=200)error("HTTP ${sumConn.responseCode}")
+   sumConn.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
+  } finally { sumConn.disconnect() }
+  val lineRe=Regex("^([0-9a-fA-F]{64})\\s+\\*?([^\\s/\\\\]+)$")
+  for(raw in text.lineSequence()) {
+   val m=lineRe.matchEntire(raw.trim())?:continue
+   val hex=m.groupValues[1].lowercase();val name=m.groupValues[2]
+   if(name.startsWith("DroidMediaLink-")&&name.endsWith("-android-test-signed.apk"))
+    return ReleaseAsset(tag,"https://github.com/XHZ-Steve/DroidMediaLink/releases/download/$tag/$name",0L,hex)
+  }
+  error("Missing verified APK")
+ }
  suspend fun check(context:Context):ReleaseAsset?=withContext(Dispatchers.IO) {
   val current=installedVersion(context)
   val connection=connect("https://api.github.com/repos/XHZ-Steve/DroidMediaLink/releases/latest")
   try {
-   if(connection.responseCode==404)return@withContext null
+   val code=connection.responseCode
+   if(code==404)return@withContext null
+   if(code!=200)return@withContext checkViaWebRedirect(current)
    val bytes=connection.inputStream.use { input->val output=java.io.ByteArrayOutputStream();val buffer=ByteArray(8192)
     while(true){val n=input.read(buffer);if(n<0)break;require(output.size()+n<=1024*1024);output.write(buffer,0,n)};output.toByteArray() }
    val release=JSONObject(String(bytes,Charsets.UTF_8));val tag=release.getString("tag_name")
@@ -57,6 +83,8 @@ internal object ReleaseUpdates {
      return@withContext ReleaseAsset(tag,url,size,digest.removePrefix("sha256:").lowercase(),releaseSummary(release.optString("body")))
    }
    error("Missing verified APK")
+  } catch(_:Exception) {
+   checkViaWebRedirect(current)
   } finally { connection.disconnect() }
  }
  suspend fun download(context:Context,asset:ReleaseAsset,progress:(Float)->Unit):File=withContext(Dispatchers.IO) {
@@ -64,14 +92,17 @@ internal object ReleaseUpdates {
   val partial=File(directory,"update.part");val destination=File(directory,"update.apk")
   val connection=connect(asset.url)
   try {
+   val maxBytes=if(asset.size>0L)asset.size else 160L*1024*1024
+   val totalForProgress=if(asset.size>0L)asset.size else connection.contentLengthLong.coerceAtLeast(0L)
    val hash=MessageDigest.getInstance("SHA-256");var count=0L;var reported=-1
    connection.inputStream.use { input->partial.outputStream().use { output->
     val buffer=ByteArray(65536)
-    while(true){coroutineContext.ensureActive();val n=input.read(buffer);if(n<0)break;count+=n;require(count<=asset.size);output.write(buffer,0,n);hash.update(buffer,0,n)
-     val percent=(count*100/asset.size).toInt();if(percent!=reported){reported=percent;progress(percent/100f)}
+    while(true){coroutineContext.ensureActive();val n=input.read(buffer);if(n<0)break;count+=n;require(count<=maxBytes);output.write(buffer,0,n);hash.update(buffer,0,n)
+     if(totalForProgress>0L){val percent=(count*100/totalForProgress).toInt().coerceIn(0,100);if(percent!=reported){reported=percent;progress(percent/100f)}}
     }
    } }
-   require(count==asset.size&&hash.digest().joinToString(""){"%02x".format(it)}==asset.digest)
+   val sizeOk=if(asset.size>0L)count==asset.size else count in 1..maxBytes
+   require(sizeOk&&hash.digest().joinToString(""){"%02x".format(it)}==asset.digest)
    @Suppress("DEPRECATION") val pkg=context.packageManager.getPackageArchiveInfo(partial.path,0)
    val current=installedVersion(context)
    @Suppress("DEPRECATION") val code=if(pkg==null)0L else if(android.os.Build.VERSION.SDK_INT>=28)pkg.longVersionCode else pkg.versionCode.toLong()

@@ -257,6 +257,7 @@
         <source>You are up to date</source>
         <translation>已是最新版本</translation>
     </message>
+    <message><source>Update available: %1</source><translation>发现新版本 %1</translation></message>
     <message>
         <source>Lyrics search unavailable</source>
         <translation type="vanished">歌词搜索不可用</translation>
@@ -2294,6 +2295,7 @@
     <message><source>Disable animations and use character-by-character lyric scrolling to reduce GPU usage.</source><translation>禁用动画并将歌词滚动改为逐字符步进，最大限度降低 GPU 占用。</translation></message>
     <message><source>Lock taskbar capsule position</source><translation>锁定任务栏胶囊位置</translation></message>
     <message><source>Reset taskbar capsule position</source><translation>恢复默认位置</translation></message>
+    <message><source>Update</source><translation>更新</translation></message>
     <message><source>Reset</source><translation>恢复</translation></message>
     <message><source>Toggle favorite</source><translation>收藏/取消收藏当前歌曲</translation></message>
 </context>

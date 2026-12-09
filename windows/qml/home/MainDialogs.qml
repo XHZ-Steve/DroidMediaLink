@@ -71,7 +71,7 @@ Item {
     }
 
     function syncUpdateBusy(busy) {
-        if (busy) updateDownload.open()
+        if (busy && dialogs.controller && dialogs.controller.updateProgress >= 0) updateDownload.open()
         else updateDownload.close()
     }
 

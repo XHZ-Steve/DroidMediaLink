@@ -526,7 +526,6 @@ ApplicationWindow {
         ignoreUnknownSignals: true
         function onSettingsChanged() { root.settingsRevision++ }
         function onNotification(message) { mainDialogs.showFeedback(message) }
-        function onUpdateAvailable(version, url) { mainDialogs.openUpdateAvailable(version) }
         function onUpdateChanged() { mainDialogs.syncUpdateBusy(backend.updateBusy) }
         function onShowWindow() { root.show(); root.raise(); root.requestActivate() }
     }

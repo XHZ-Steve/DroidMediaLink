@@ -284,9 +284,19 @@ Item {
         }
 
         SettingsButton {
+            readonly property bool isUpdateAction: row.descriptor.action === "checkUpdates"
+            readonly property bool updateChecking: isUpdateAction && row.page.controller
+                && row.page.controller.updateBusy && row.page.controller.updateProgress < 0
+            readonly property bool hasUpdate: isUpdateAction && row.page.controller
+                && String(row.page.controller.availableUpdateVersion || "").length > 0
             page: row.page; tokens: row.tokens
             visible: row.kind === "action"
-            text: row.descriptor.buttonLabel || qsTranslate("SettingsPage", "Open")
+            busy: updateChecking
+            enabled: !updateChecking && !(isUpdateAction && row.page.controller && row.page.controller.updateBusy)
+            frosted: hasUpdate
+            text: hasUpdate
+                ? qsTranslate("Settings", "Update")
+                : (row.descriptor.buttonLabel || qsTranslate("SettingsPage", "Open"))
             Accessible.name: row.descriptor.label
             onClicked: row.page.runAction(row.descriptor)
         }

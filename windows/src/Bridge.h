@@ -20,6 +20,7 @@ class Bridge : public QObject {
  Q_PROPERTY(QVariantMap cacheUsage READ cacheUsage NOTIFY cacheUsageChanged)
  Q_PROPERTY(bool updateBusy READ updateBusy NOTIFY updateChanged)
  Q_PROPERTY(double updateProgress READ updateProgress NOTIFY updateChanged)
+ Q_PROPERTY(QString availableUpdateVersion READ availableUpdateVersion NOTIFY updateChanged)
  Q_PROPERTY(QString pairingCode READ pairingCode NOTIFY changed)
  Q_PROPERTY(bool pairingPending READ pairingPending NOTIFY changed)
  Q_PROPERTY(QString status READ status NOTIFY changed)
@@ -169,6 +170,7 @@ public:
  Q_INVOKABLE void cancelUpdate();
  bool updateBusy()const{return m_updateBusy;}
  double updateProgress()const{return m_updateProgress;}
+ QString availableUpdateVersion()const{return m_updateVersion;}
  Q_INVOKABLE void setUiVisible(bool visible);
  Q_INVOKABLE void setLyricsVisible(QString surface,bool visible);
  bool initializeNative(quintptr hwnd);
@@ -190,7 +192,8 @@ signals:
 private:
  friend class LyricsEngineTests;
  friend class UpdateTests;
- QNetworkAccessManager m_updateNetwork;QJsonObject m_updateAsset;bool m_updateBusy=false;double m_updateProgress=-1;QPointer<QNetworkReply> m_updateReply;
+ QNetworkAccessManager m_updateNetwork;QJsonObject m_updateAsset;QString m_updateVersion;bool m_updateBusy=false;double m_updateProgress=-1;QPointer<QNetworkReply> m_updateReply;
+ void checkUpdatesViaWebRedirect();
  QSettings m_settings;QVariantMap m_startupPreferences;QWebSocket m_socket;QNetworkAccessManager m_network;QUdpSocket m_mdns;
  QVariantMap m_cacheUsage;QTimer m_cacheScan,m_smtcClock;bool m_cacheScanning=false,m_cacheRescan=false;
  QTimer m_progress,m_heartbeat,m_retry,m_pairTimeout;QElapsedTimer m_anchor,m_lastPong;

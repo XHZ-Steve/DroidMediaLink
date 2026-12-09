@@ -362,7 +362,12 @@ Item {
         case "searchDevices": searchDevicesRequested(); break
         case "disconnect": controller.disconnectDevice(); break
         case "retryLyrics": controller.fetchLyrics(); break
-        case "checkUpdates": controller.checkUpdates(); break
+        case "checkUpdates":
+            if (controller.availableUpdateVersion && controller.availableUpdateVersion.length > 0)
+                controller.installUpdate()
+            else
+                controller.checkUpdates()
+            break
         case "exportSettings": settingsDialogs.openExport(); break
         case "importSettings": settingsDialogs.openImport(); break
         case "exportDiagnostics": settingsDialogs.openDiagnostics(); break

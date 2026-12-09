@@ -27,4 +27,30 @@ inline QJsonObject asset(const QJsonObject &release){
  }
  return {};
 }
+inline QString tagFromRedirectUrl(const QUrl &url){
+ if(url.scheme()!="https"||url.host()!="github.com")return {};
+ static const QRegularExpression re("^/XHZ-Steve/DroidMediaLink/releases/tag/(v?[0-9]+(?:\\.[0-9]+){0,3})$");
+ const auto match=re.match(url.path());
+ return match.hasMatch()?match.captured(1):QString();
+}
+inline QJsonObject assetFromChecksums(const QString &tag,const QString &checksums){
+ static const QRegularExpression tagRe("^v?[0-9]+(?:\\.[0-9]+){0,3}$");
+ if(!tagRe.match(tag).hasMatch())return {};
+ static const QRegularExpression lineRe("^([0-9a-fA-F]{64})\\s+\\*?([^\\s/\\\\]+)$");
+ for(const auto &raw:checksums.split('\n')){
+  const auto match=lineRe.match(raw.trimmed());
+  if(!match.hasMatch())continue;
+  const auto hex=match.captured(1).toLower();
+  const auto name=match.captured(2);
+  if(name.startsWith("DroidMediaLink-")&&name.endsWith("-windows-x64-setup.exe")){
+   return QJsonObject{
+    {"name",name},
+    {"browser_download_url","https://github.com/XHZ-Steve/DroidMediaLink/releases/download/"+tag+"/"+name},
+    {"digest","sha256:"+hex},
+    {"size",0}
+   };
+  }
+ }
+ return {};
+}
 }
