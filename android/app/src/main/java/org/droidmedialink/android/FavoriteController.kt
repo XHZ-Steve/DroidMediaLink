@@ -237,7 +237,11 @@ object NotificationActionStore {
         }
         val snapshots = actions.mapNotNull { action ->
             val intent = action.actionIntent ?: return@mapNotNull null
-            val iconResId = runCatching { action.getIcon()?.resId ?: 0 }.getOrDefault(0)
+            val iconResId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                runCatching { action.getIcon()?.resId ?: 0 }.getOrDefault(0)
+            } else {
+                0
+            }
             val iconName = resolveIconName(context, sbn.packageName, iconResId)
             val isActivity = if (Build.VERSION.SDK_INT >= 31) {
                 runCatching { intent.isActivity }.getOrDefault(false)
