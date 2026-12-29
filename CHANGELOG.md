@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.2 — 2026-12-29
+
+- Add ambient fluid background transition curve control (`backgroundTransitionCurve`), 3D cover perspective/hover tilt, base tilt angle/direction, physical frosted cover sheen shader with simulated light direction/elevation, layered cover shadows, and single-element analytical SDF anti-aliasing for tilted cover edges.
+- Optimize dark-mode Liquid Glass rendering (removing milky haze and harsh edges), add recessed smoked-glass top groove and liquid highlight on the capsule progress bar, refine the Play/Pause button with elastic press feedback, and add an independent Control Tone (`theme/controlTone`: auto / dark / light) option under Appearance → Theme and colors with bright accent extraction and synced control styling.
+- Add native Windows taskbar thumbnail preview media control buttons (`ITaskbarList3`: Previous / Play-Pause / Next / Favorite) with high-DPI icons following the Windows taskbar theme and track tooltip.
+- Fix progress bar seek twitch on click/drag with optimistic seek hold/rollback, fix scrolled long-lyric L-shaped layout return mask clipping, and refine fullscreen expanded-lyrics cover/lyrics balance (38.2% / 61.8% golden ratio with centered cover).
+- Windows and Android report 1.3.2, and Android uses build 8.
+
 ## 1.3.1 — 2026-12-09
 
 - Switch taskbar capsule lyrics to the same timeline-synchronized S-curve scrolling as the home view and continuous 3-slot line rolling in Original mode; keep the title stationary in Single-line mode and elide the next line in Original mode.
