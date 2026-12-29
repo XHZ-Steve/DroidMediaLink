@@ -139,6 +139,12 @@ inline QVariantList descriptors(){
  S("lyrics/offset","Lyrics offset",3,4,"int",0,-10000,10000,100);
  S("lyrics/inactiveOpacity","Inactive lyric opacity",3,4,"number",.58,.1,.85,.05);
  S("light","Light appearance",4,0,"bool",false);
+ S("theme/controlTone","Control tone",4,0,"enum","auto",0,1,1,QVariantList{
+  QVariantMap{{"label",QCoreApplication::translate("Settings","Follow theme")},{"value","auto"}},
+  QVariantMap{{"label",QCoreApplication::translate("Settings","Dark")},{"value","dark"}},
+  QVariantMap{{"label",QCoreApplication::translate("Settings","Light")},{"value","light"}}
+ },false,QCoreApplication::translate("Settings","Switch glass surfaces, controls, and accent brightness between dark and light styles without changing the app appearance theme."));
+ {auto row=out.takeLast().toMap();row["tags"]="theme control glass tone dark light accent 主题 控件 玻璃 染色 暗色 浅色 明暗 强调色";out<<row;}
  S("theme/source","Theme source",4,0,"enum","auto",0,1,1,options({"auto","artwork","system","brand"}));
  S("home/hideTitleSuffix","Hide title parentheses",4,0,"bool",false);
  S("home/proportionalScaling","Scale interface with window",4,0,"bool",false);

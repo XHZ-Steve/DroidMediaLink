@@ -130,11 +130,6 @@
 <message><source>Fill strength</source><translation>补光强度</translation></message>
 <message><source>Fill reach</source><translation>补光范围</translation></message>
 <message><source>Softens light-source falloff without lowering rendering resolution. Diffusion controls their size; glass blur affects surfaces only.</source><translation>柔化光源衰减，不降低渲染分辨率。扩散半径控制光源大小；玻璃模糊仅影响玻璃表面。</translation></message>
-<message><source>Glass tone</source><translation>玻璃明暗</translation></message>
-<message><source>Follow theme</source><translation>跟随主题</translation></message>
-<message><source>Dark</source><translation>暗色</translation></message>
-<message><source>Light</source><translation>浅色</translation></message>
-<message><source>Switch glass controls between dark and light optical styles without changing the app appearance theme.</source><translation>在不切换应用浅色/深色外观主题的情况下，单独切换玻璃控件的暗色与浅色光学风格。</translation></message>
 <message><source>Adds palette-coloured light where moving sources leave gaps. Zero disables the fill contribution.</source><translation>在移动光源覆盖不足的区域补充封面环境色。设为零不产生补光。</translation></message>
 </context>
 <context>
@@ -918,6 +913,11 @@
 </context>
 <context>
     <name>Settings</name>
+    <message><source>Control tone</source><translation>控件明暗</translation></message>
+    <message><source>Follow theme</source><translation>跟随主题</translation></message>
+    <message><source>Dark</source><translation>暗色</translation></message>
+    <message><source>Light</source><translation>浅色</translation></message>
+    <message><source>Switch glass surfaces, controls, and accent brightness between dark and light styles without changing the app appearance theme.</source><translation>在不切换应用浅色/深色外观主题的情况下，单独切换玻璃表面、控件与强调色明暗风格。</translation></message>
     <message><source>Preferred player</source><translation>首选播放器</translation></message>
     <message><source>Overall animation speed</source><translation>整体动画倍速</translation></message>
     <message><source>Settings animation speed</source><translation>设置页动画倍速</translation></message>

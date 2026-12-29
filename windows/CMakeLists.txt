@@ -78,9 +78,9 @@ qt_add_qml_module(DroidMediaLink URI DroidMediaLink VERSION 1.0
   qml/windows/FloatingPlayerWindow.qml
   qml/windows/TaskbarCapsuleWindow.qml
   qml/windows/TrayPopupWindow.qml
- SOURCES src/LyricTimeline.h src/NativeWindowController.h src/NativeWindowController.cpp src/TaskbarCapsuleController.h src/TaskbarCapsuleController.cpp)
+ SOURCES src/LyricTimeline.h src/NativeWindowController.h src/NativeWindowController.cpp src/TaskbarCapsuleController.h src/TaskbarCapsuleController.cpp src/TaskbarThumbnailController.h src/TaskbarThumbnailController.cpp)
 target_include_directories(DroidMediaLink PRIVATE src)
-target_link_libraries(DroidMediaLink PRIVATE QWKQuick Qt6::Concurrent Qt6::Widgets Qt6::Quick Qt6::QuickControls2 Qt6::QuickDialogs2 Qt6::Network Qt6::WebSockets crypt32 dwmapi psapi user32 advapi32 shell32)
+target_link_libraries(DroidMediaLink PRIVATE QWKQuick Qt6::Concurrent Qt6::Widgets Qt6::Quick Qt6::QuickControls2 Qt6::QuickDialogs2 Qt6::Network Qt6::WebSockets crypt32 dwmapi psapi user32 advapi32 shell32 ole32 uuid)
 install(TARGETS DroidMediaLink RUNTIME DESTINATION .)
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../artifacts/native/WindowsNative.dll")
  add_custom_command(TARGET DroidMediaLink POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/../artifacts/native/WindowsNative.dll" "$<TARGET_FILE_DIR:DroidMediaLink>/WindowsNative.dll")

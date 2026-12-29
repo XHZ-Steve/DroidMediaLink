@@ -184,6 +184,7 @@ QVariantMap Bridge::appearanceConfig(QString scope) const {
                 it.value() = normalized;
         }
     }
+    config["glassTone"] = setting("theme/controlTone", "auto").toString();
     return config;
 }
 
@@ -323,7 +324,7 @@ void Bridge::setSetting(QString key, QVariant value) {
     }
     if (key == "connection/autoReconnect" && !value.toBool())
         m_retry.stop();
-    if (key == "theme/source" || key == "theme/brand") {
+    if (key == "theme/source" || key == "theme/brand" || key == "theme/controlTone" || key == "light") {
         applyTheme();
         emit changed();
     }
@@ -354,6 +355,8 @@ void Bridge::resetSettings() {
     cancelLyricRequest();
     m_lyricKey.clear();
     fetchLyrics();
+    applyTheme();
+    emit changed();
     emit settingsChanged();
 }
 

@@ -153,8 +153,8 @@ Item {
                     y: numberSlider.topPadding + (numberSlider.availableHeight - height) / 2
                     implicitWidth: 14; implicitHeight: 14; radius: 7
                     color: numberSlider.enabled ? row.page.accent : row.tokens.faintText
-                    border.width: numberSlider.visualFocus ? 2 : 0
-                    border.color: row.page.textColor
+                    border.width: numberSlider.visualFocus ? 2 : (row.tokens.glassLight ? 1 : 0)
+                    border.color: numberSlider.visualFocus ? row.page.textColor : Qt.rgba(1, 1, 1, 0.55)
                 }
             }
 

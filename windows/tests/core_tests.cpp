@@ -65,14 +65,17 @@ int main(int argc,char **argv){QCoreApplication app(argc,argv);QTemporaryDir dir
  if(bridge.appearanceConfig("dock")["glassBlur"].toDouble()!=3.6)return 18;
  bridge.setAppearanceInherited("dock",false);if(bridge.appearanceConfig("dock")["glassBlur"].toDouble()!=7.2)return 19;
  bridge.setAppearance("dock","glassBlur",-1);if(bridge.appearanceConfig("dock")["glassBlur"].toDouble()!=7.2)return 20;
- bridge.setAppearance("global","glassTone","light");
- if(bridge.appearanceConfig("global")["glassTone"].toString()!="light")return 120;
- bridge.setAppearance("global","glassTone","invalid");
- if(bridge.appearanceConfig("global")["glassTone"].toString()!="light")return 121;
- bridge.setAppearance("dock","glassTone","dark");
- if(bridge.appearanceConfig("dock")["glassTone"].toString()!="dark")return 122;
- bridge.setAppearance("global","glassTone","auto");
- bridge.setAppearance("dock","glassTone","auto");
+ bridge.setSetting("theme/controlTone","light");
+ if(bridge.setting("theme/controlTone").toString()!="light")return 120;
+ if(bridge.appearanceConfig("global")["glassTone"].toString()!="light"||
+    bridge.appearanceConfig("dock")["glassTone"].toString()!="light")return 121;
+ if(QColor(bridge.accent()).lightnessF()<=0.75)return 122;
+ bridge.setSetting("theme/controlTone","invalid");
+ if(bridge.setting("theme/controlTone").toString()!="light")return 123;
+ bridge.setSetting("theme/controlTone","dark");
+ if(bridge.appearanceConfig("dock")["glassTone"].toString()!="dark")return 124;
+ bridge.setSetting("theme/controlTone","auto");
+ if(qAbs(QColor(bridge.accent()).lightnessF()-0.68)>0.03)return 125;
  const auto settingsFile=QUrl::fromLocalFile(dir.filePath("settings.json"));bridge.exportSettings(settingsFile);
  bridge.resetAppearance("dock");bridge.resetAppearance("global");bridge.importSettings(settingsFile);
  if(bridge.appearanceInherited("dock")||bridge.appearanceConfig("dock")["glassBlur"].toDouble()!=7.2||bridge.appearanceConfig("global")["glassBlur"].toDouble()!=3.6)return 21;

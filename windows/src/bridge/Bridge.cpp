@@ -814,7 +814,14 @@ void Bridge::applyTheme() {
         color = QGuiApplication::palette().color(QPalette::Highlight);
     else if (source == "brand" || (source == "auto" && m_artwork.isEmpty()))
         color = brandColor();
-    color.setHslF(color.hslHueF(), qBound(.12, color.hslSaturationF(), .35), .68);
+    const auto controlTone = setting("theme/controlTone", "auto").toString();
+    if (controlTone == "light") {
+        color.setHslF(color.hslHueF(), qBound(.30, color.hslSaturationF(), .62), .80);
+    } else if (controlTone == "dark" && setting("light", false).toBool()) {
+        color.setHslF(color.hslHueF(), qBound(.18, color.hslSaturationF(), .45), .52);
+    } else {
+        color.setHslF(color.hslHueF(), qBound(.12, color.hslSaturationF(), .35), .68);
+    }
     m_accent = color.name();
 }
 

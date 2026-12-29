@@ -42,21 +42,6 @@ inline QVariantList descriptors() {
  QVariantList result;
  for(const auto &e:entries)result<<QVariantMap{{"key",QString::fromLatin1(e.key)},{"label",QCoreApplication::translate("Appearance",e.label)},{"group",QString::fromLatin1(e.group)},{"type",QString::fromLatin1(e.type)},{"defaultValue",QString::fromLatin1(e.type)=="bool"?QVariant(e.value!=0):QVariant(e.value)},{"min",e.min},{"max",e.max},{"step",e.step},{"advanced",e.advanced}};
  result<<QVariantMap{{"key","glassTint"},{"label",QCoreApplication::translate("Appearance","Glass tint")},{"group","glass"},{"type","color"},{"defaultValue","auto"},{"advanced",true}};
- result.prepend(QVariantMap{
-  {"key","glassTone"},
-  {"label",QCoreApplication::translate("Appearance","Glass tone")},
-  {"group","glass"},
-  {"type","enum"},
-  {"defaultValue","auto"},
-  {"advanced",false},
-  {"options",QVariantList{
-   QVariantMap{{"label",QCoreApplication::translate("Appearance","Follow theme")},{"value","auto"}},
-   QVariantMap{{"label",QCoreApplication::translate("Appearance","Dark")},{"value","dark"}},
-   QVariantMap{{"label",QCoreApplication::translate("Appearance","Light")},{"value","light"}}
-  }},
-  {"help",QCoreApplication::translate("Appearance","Switch glass controls between dark and light optical styles without changing the app appearance theme.")},
-  {"tags","glass tone dark light theme frosted liquid 玻璃 染色 暗色 浅色 明暗 主题 材质"}
- });
  for(auto &entry:result){auto row=entry.toMap();if(row["key"]=="backgroundSoftness")row["help"]=QCoreApplication::translate("Appearance","Softens light-source falloff without lowering rendering resolution. Diffusion controls their size; glass blur affects surfaces only.");if(row["key"]=="backgroundTransitionCurve")row["help"]=QCoreApplication::translate("Appearance","Controls how smoothly or sharply fluid light sources transition into each other. Lower values blend softly; higher values create crisper color boundaries.");if(row["key"]=="backgroundFillStrength")row["help"]=QCoreApplication::translate("Appearance","Adds palette-coloured light where moving sources leave gaps. Zero disables the fill contribution.");entry=row;}
  return result;
 }
@@ -79,12 +64,6 @@ inline bool validate(const QString &key,const QVariant &input,QVariant *normaliz
    else return false;
   }else if(type=="color"){
    const auto text=input.toString();if(text=="auto")value=text;else {const QColor color(text);if(!color.isValid())return false;value=color.name(QColor::HexRgb);}
-  }else if(type=="enum"){
-   const auto text=input.toString();bool matched=false;
-   for(const auto &option:row.value("options").toList()){
-    if(option.toMap().value("value").toString()==text){value=text;matched=true;break;}
-   }
-   if(!matched)return false;
   }else{
    bool ok=false;const double number=input.toDouble(&ok);
    if(!ok||!std::isfinite(number)||number<row.value("min").toDouble()||number>row.value("max").toDouble())return false;

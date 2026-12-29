@@ -29,10 +29,7 @@ Item {
     readonly property real motionRate: Motion.rate(controller, settingsRevision, "settings")
     readonly property real contentInset: Math.max(16, (width - 700) / 2)
     readonly property bool groupGlass: !highContrast && value("appearance/style", "liquid") === "liquid"
-    readonly property string glassTone: {
-        settingsRevision
-        return controller ? String(controller.appearanceConfig("popup").glassTone || "auto") : "auto"
-    }
+    readonly property string glassTone: String(value("theme/controlTone", "auto"))
     readonly property bool glassLight: glassTone === "light" ? true : glassTone === "dark" ? false : light
     readonly property color groupFill: {
         const stored = value("settings/groupFill", "auto")

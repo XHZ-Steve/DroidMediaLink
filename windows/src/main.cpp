@@ -1,5 +1,6 @@
 #include "Bridge.h"
 #include "FactoryDefaults.h"
+#include "TaskbarThumbnailController.h"
 #include "TrayPerformance.h"
 #include <QElapsedTimer>
 #include "../tests/RenderAudit.h"
@@ -120,7 +121,8 @@ int main(int argc,char **argv){
  QObject::connect(&backend,&Bridge::notification,&tray,[&](QString message){if(backend.setting("notifications",true).toBool())tray.showMessage("DroidMediaLink",message,QSystemTrayIcon::Information,4000);});QObject::connect(&backend,&Bridge::updateAvailable,&tray,[&](QString version,QString){tray.showMessage("DroidMediaLink",QCoreApplication::translate("Main","Update available: %1").arg(version));});
 QObject::connect(&app,&QCoreApplication::aboutToQuit,&backend,[&]{settings.setValue("window/geometry",QRect(window->position(),window->size()));backend.disconnectDevice();QLibrary dll(QCoreApplication::applicationDirPath()+"/WindowsNative.dll");using Shutdown=void(*)();if(auto shutdown=reinterpret_cast<Shutdown>(dll.resolve("dml_smtc_shutdown")))shutdown();});
  QRect geometry=settings.value("window/geometry").toRect();if(geometry.isValid()){bool intersects=false;for(auto screen:app.screens())if(screen->availableGeometry().intersects(geometry))intersects=true;if(intersects)window->setGeometry(geometry);}
- backend.initializeNative(window->winId());auto applyWindowTheme=[&]{const int dark=!backend.setting("light",false).toBool();DwmSetWindowAttribute(reinterpret_cast<HWND>(window->winId()),20,&dark,sizeof(dark));const int backdrop=backend.setting("home/windowBackgroundOpacity",1.).toDouble()<1.?1:2;DwmSetWindowAttribute(reinterpret_cast<HWND>(window->winId()),38,&backdrop,sizeof(backdrop));};QObject::connect(&backend,&Bridge::settingsChanged,&app,applyWindowTheme);applyWindowTheme();
+ backend.initializeNative(window->winId());
+ auto taskbarThumbnail=new TaskbarThumbnailController(window,backend,&app);Q_UNUSED(taskbarThumbnail);auto applyWindowTheme=[&]{const int dark=!backend.setting("light",false).toBool();DwmSetWindowAttribute(reinterpret_cast<HWND>(window->winId()),20,&dark,sizeof(dark));const int backdrop=backend.setting("home/windowBackgroundOpacity",1.).toDouble()<1.?1:2;DwmSetWindowAttribute(reinterpret_cast<HWND>(window->winId()),38,&backdrop,sizeof(backdrop));};QObject::connect(&backend,&Bridge::settingsChanged,&app,applyWindowTheme);applyWindowTheme();
  auto arguments=app.arguments();int sizeIndex=arguments.indexOf("--size");if(sizeIndex>=0&&sizeIndex+1<arguments.size()){auto parts=arguments[sizeIndex+1].split('x');if(parts.size()==2)window->resize(parts[0].toInt(),parts[1].toInt());}int pageIndex=arguments.indexOf("--page");if(pageIndex>=0&&pageIndex+1<arguments.size())window->setProperty("page",arguments[pageIndex+1].toInt());
  const int categoryIndex=arguments.indexOf("--category"),sectionIndex=arguments.indexOf("--settings-section");if(profileIndex>=0&&categoryIndex>=0&&categoryIndex+1<arguments.size())QMetaObject::invokeMethod(window,"openSettings",Q_ARG(QVariant,arguments[categoryIndex+1].toInt()),Q_ARG(QVariant,sectionIndex>=0&&sectionIndex+1<arguments.size()?arguments[sectionIndex+1].toInt():0));
  const int settingIndex=arguments.indexOf("--focus-setting");

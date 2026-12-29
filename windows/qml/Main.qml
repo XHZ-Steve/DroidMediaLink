@@ -110,7 +110,7 @@ ApplicationWindow {
 
     FontLoader { id: lucide; source: "qrc:/icons/lucide.ttf" }
     SystemPalette { id: nativePalette; colorGroup: SystemPalette.Active }
-    DesignTokens { id: design; light: root.light; glassTone: String(root.material("global").glassTone || "auto"); motion: root.motion; motionRate: root.motionRate("interface"); accent: root.accent }
+    DesignTokens { id: design; light: root.light; glassTone: String(root.pref("theme/controlTone", "auto")); motion: root.motion; motionRate: root.motionRate("interface"); accent: root.accent }
 
     Rectangle {
         anchors.fill: parent

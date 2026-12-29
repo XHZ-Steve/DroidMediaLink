@@ -31,7 +31,9 @@ Switch {
             radius: 9
             y: 3
             x: toggle.checked ? (parent.width - width - 3) : 3
-            color: toggle.checked ? tokens.accentText : tokens.controlThumb
+            color: toggle.checked ? (tokens.glassLight ? "#ffffff" : tokens.accentText) : tokens.controlThumb
+            border.width: toggle.checked && tokens.glassLight ? 1 : 0
+            border.color: Qt.rgba(0, 0, 0, 0.10)
             Behavior on x { NumberAnimation { duration: tokens.fast; easing.type: Easing.OutCubic } }
         }
     }
