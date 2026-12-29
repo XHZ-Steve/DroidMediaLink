@@ -28,7 +28,7 @@ Button {
 
     background: Rectangle {
         radius: 8
-        color: captionButton.down ? tokens.pressed : captionButton.hovered ? tokens.hover : "transparent"
+        color: captionButton.down ? tokens.controlPressed : captionButton.hovered ? tokens.controlHover : "transparent"
         border.width: captionButton.visualFocus ? 1 : 0
         border.color: captionButton.accent
     }
@@ -39,6 +39,7 @@ Button {
         visible: captionButton.hovered
         delay: 650
         light: captionButton.light
+        glassTone: captionButton.tokens.glassTone
         liquid: captionButton.liquid
         motion: captionButton.motion
         motionRate: captionButton.motionRate

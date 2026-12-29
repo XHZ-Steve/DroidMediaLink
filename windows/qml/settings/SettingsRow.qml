@@ -144,7 +144,7 @@ Item {
                     width: numberSlider.availableWidth
                     height: implicitHeight
                     radius: 2
-                    color: row.tokens.border
+                    color: row.tokens.controlBorder
                     Rectangle { width: numberSlider.visualPosition * parent.width; height: parent.height; radius: 2; color: row.page.accent }
                 }
 

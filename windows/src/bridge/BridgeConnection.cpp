@@ -342,6 +342,17 @@ void Bridge::receive(QString message) {
                 emit changed();
             }
         }
+        if (request == m_seekRequest) {
+            m_seekRequest.clear();
+            if (!p.value("success").toBool()) {
+                m_seekHold.invalidate();
+                m_position = m_seekPrevious;
+                m_anchor.restart();
+                emit progressChanged();
+                updateLyricClock();
+                updateNative();
+            }
+        }
         if (p.contains("volume") && p.contains("maxVolume"))
             applyMedia({{"volume", p.value("volume")}, {"maxVolume", p.value("maxVolume")}});
         if (nextVolume)

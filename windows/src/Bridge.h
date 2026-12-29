@@ -224,6 +224,7 @@ private:
  QString m_status,m_url,m_pin,m_code,m_artwork,m_accent="#9bc3c6",m_lyricKey;
  bool m_online=false,m_manual=false;int m_backoff=0;qint64 m_position=0;
  QString m_volumeRequest;double m_volumeTarget=0;bool m_volumeQueued=false;
+ QString m_seekRequest,m_seekTrackKey;qint64 m_seekPrevious=0,m_seekTarget=0;QElapsedTimer m_seekHold;
  QString m_favoriteRequest,m_favoriteTrackKey;bool m_favoritePrevious=false,m_favoritePreviousKnown=false,m_favoriteTarget=false;QElapsedTimer m_favoriteHold;QTimer m_favoriteHoldTimer;
  QHash<QString,qint64> m_pending; QLibrary m_native;
  QStringList m_seen;

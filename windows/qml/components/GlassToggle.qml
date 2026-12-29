@@ -19,9 +19,9 @@ Switch {
         implicitWidth: toggle.compact ? 42 : 40
         implicitHeight: 24
         radius: 12
-        color: toggle.checked ? toggle.accent : tokens.surface
+        color: toggle.checked ? toggle.accent : tokens.controlSurface
         border.width: toggle.compact ? 1 : (toggle.visualFocus ? 2 : 1)
-        border.color: toggle.visualFocus ? toggle.accent : tokens.border
+        border.color: toggle.visualFocus ? toggle.accent : tokens.controlBorder
 
         Behavior on color { ColorAnimation { duration: tokens.fast } }
 
@@ -31,7 +31,7 @@ Switch {
             radius: 9
             y: 3
             x: toggle.checked ? (parent.width - width - 3) : 3
-            color: toggle.checked ? tokens.accentText : tokens.secondaryText
+            color: toggle.checked ? tokens.accentText : tokens.controlThumb
             Behavior on x { NumberAnimation { duration: tokens.fast; easing.type: Easing.OutCubic } }
         }
     }

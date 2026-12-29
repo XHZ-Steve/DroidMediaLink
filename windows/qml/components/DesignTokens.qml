@@ -3,6 +3,39 @@ import "Motion.js" as Motion
 
 QtObject {
     property bool light: false
+    property string glassTone: "auto"
+    readonly property bool glassLight: glassTone === "light" ? true : glassTone === "dark" ? false : light
+    readonly property bool toneOverridden: glassLight !== light
+    readonly property color controlSurface: toneOverridden
+        ? (glassLight ? Qt.rgba(1, 1, 1, 0.28) : Qt.rgba(0.11, 0.13, 0.20, 0.36))
+        : surface
+    readonly property color controlFieldFill: toneOverridden
+        ? (glassLight ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(0.11, 0.13, 0.20, 0.16))
+        : Qt.rgba(elevated.r, elevated.g, elevated.b, light ? 0.54 : 0.40)
+    readonly property color controlFrostedFill: toneOverridden
+        ? (glassLight ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(0.11, 0.13, 0.20, 0.16))
+        : Qt.rgba(elevated.r, elevated.g, elevated.b, light ? 0.45 : 0.24)
+    readonly property color controlSolidFieldFill: toneOverridden
+        ? (glassLight ? Qt.rgba(1, 1, 1, 0.26) : Qt.rgba(0.11, 0.13, 0.20, 0.20))
+        : surface
+    readonly property color controlBorder: toneOverridden
+        ? (glassLight ? Qt.rgba(1, 1, 1, 0.38) : Qt.rgba(0.10, 0.12, 0.18, 0.26))
+        : border
+    readonly property color controlHover: toneOverridden
+        ? (glassLight ? Qt.rgba(1, 1, 1, 0.30) : Qt.rgba(0.11, 0.13, 0.20, 0.22))
+        : hover
+    readonly property color controlPressed: toneOverridden
+        ? (glassLight ? Qt.rgba(1, 1, 1, 0.40) : Qt.rgba(0.11, 0.13, 0.20, 0.30))
+        : pressed
+    readonly property color controlSelected: toneOverridden
+        ? (glassLight ? Qt.rgba(1, 1, 1, 0.36) : Qt.rgba(0.11, 0.13, 0.20, 0.28))
+        : selected
+    readonly property color controlThumb: toneOverridden
+        ? (glassLight ? "#ffffff" : "#eef1f8")
+        : secondaryText
+    readonly property color controlPlaceholder: toneOverridden
+        ? (glassLight ? Qt.rgba(1, 1, 1, 0.72) : Qt.rgba(0.12, 0.14, 0.20, 0.65))
+        : faintText
     property bool motion: true
     property real motionRate:1
     property color accent: "#bac9ed"

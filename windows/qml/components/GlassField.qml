@@ -14,7 +14,7 @@ TextField {
     color: foreground
     selectionColor: accent
     selectedTextColor: tokens.accentText
-    placeholderTextColor: tokens.faintText
+    placeholderTextColor: tokens.controlPlaceholder
     font.family: tokens.family
     font.pixelSize: tokens.body
     leftPadding: translucent ? 9 : 14
@@ -25,10 +25,8 @@ TextField {
 
     background: Rectangle {
         radius: tokens.radius
-        color: field.translucent
-             ? Qt.rgba(tokens.elevated.r, tokens.elevated.g, tokens.elevated.b, field.light ? 0.54 : 0.40)
-             : tokens.surface
+        color: field.translucent ? tokens.controlFieldFill : tokens.controlSolidFieldFill
         border.width: field.translucent ? 1 : (field.visualFocus ? 2 : 1)
-        border.color: field.visualFocus ? field.accent : tokens.border
+        border.color: field.visualFocus ? field.accent : tokens.controlBorder
     }
 }

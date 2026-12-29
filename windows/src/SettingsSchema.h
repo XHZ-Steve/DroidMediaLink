@@ -66,6 +66,19 @@ inline QVariantList descriptors(){
  S("home/layout","Home layout",4,0,"enum",0,0,2,1,QVariantList{QVariantMap{{"label",QCoreApplication::translate("Settings","Album focus")},{"value",0}},QVariantMap{{"label",QCoreApplication::translate("Settings","Expanded artwork")},{"value",1}},QVariantMap{{"label",QCoreApplication::translate("Settings","Expanded lyrics")},{"value",2}}});
  S("home/artworkScale","Home artwork scale",4,0,"number",1.0,.55,1.35,.05);
  S("home/artworkRadius","Home artwork corner radius",4,0,"int",0,0,100,1);
+ add("home/coverHoverTilt",QT_TRANSLATE_NOOP("Settings","Cover hover tilt"),4,0,"bool",true);
+ add("home/coverHoverTiltStrength",QT_TRANSLATE_NOOP("Settings","Hover tilt strength"),4,0,"number",1.0,.2,2.0,.05);
+ add("home/coverTiltBaseAngle",QT_TRANSLATE_NOOP("Settings","Cover tilt angle"),4,0,"number",0.0,0.0,18.0,.5);
+ add("home/coverTiltDirection",QT_TRANSLATE_NOOP("Settings","Cover tilt direction"),4,0,"int",0,0,360,5);
+ add("home/coverMaterialEnabled",QT_TRANSLATE_NOOP("Settings","Frosted cover reflection"),4,0,"bool",true);
+ add("home/coverSheenIntensity",QT_TRANSLATE_NOOP("Settings","Reflection intensity"),4,0,"number",.36,0.0,1.0,.02);
+ add("home/coverSheenRoughness",QT_TRANSLATE_NOOP("Settings","Frosted roughness"),4,0,"number",.58,.15,1.0,.03);
+ add("home/coverLightAngle",QT_TRANSLATE_NOOP("Settings","Simulated light direction"),4,0,"int",315,0,360,5);
+ add("home/coverLightElevation",QT_TRANSLATE_NOOP("Settings","Simulated light elevation"),4,0,"int",48,15,80,1);
+ add("home/coverShadowIntensity",QT_TRANSLATE_NOOP("Settings","Cover shadow intensity"),4,0,"number",.34,0.0,.85,.02);
+ add("home/coverShadowBlur",QT_TRANSLATE_NOOP("Settings","Cover shadow softness"),4,0,"int",32,8,72,2);
+ add("home/coverShadowOffsetY",QT_TRANSLATE_NOOP("Settings","Cover shadow elevation"),4,0,"int",12,0,36,1);
+ for(int i=out.size()-12;i<out.size();++i){auto row=out[i].toMap();row["subgroup"]="homeCoverEffect";row["subgroupLabel"]=QCoreApplication::translate("Settings","Cover tilt and material");row["tags"]="cover artwork tilt 3d card hover angle direction light sheen reflection frosted material shadow blur 封面 倾斜 卡片 悬停 角度 方向 光线 反光 磨砂 质感 材质 阴影";out[i]=row;}
  const char *layoutGroups[]={QT_TRANSLATE_NOOP("Settings","Album focus positioning"),QT_TRANSLATE_NOOP("Settings","Expanded artwork positioning"),QT_TRANSLATE_NOOP("Settings","Expanded lyrics positioning")};
  for(int layout=0;layout<3;++layout){
   const auto prefix="home/layouts/"+QString::number(layout)+"/";

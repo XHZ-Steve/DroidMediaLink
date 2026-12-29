@@ -72,7 +72,9 @@ Item {
     readonly property real effectiveCoverScale: artworkScale * layoutConfiguration.coverScale * layoutConfiguration.overallScale
     readonly property real effectiveTitleScale: layoutConfiguration.titleScale * layoutConfiguration.overallScale
     readonly property real effectiveLyricsScale: layoutConfiguration.lyricsScale * layoutConfiguration.overallScale
-    readonly property real artworkShare: Math.min(0.62, 0.46 + Math.max(0, effectiveCoverScale - 1) * 0.4)
+    readonly property real wideStageFactor: Math.max(0, Math.min(1, (width - 1050) / 600))
+    readonly property real baseArtworkShare: split && lyricsMode ? (0.46 - 0.078 * wideStageFactor) : 0.46
+    readonly property real artworkShare: Math.min(0.62, baseArtworkShare + Math.max(0, effectiveCoverScale - 1) * 0.4)
     readonly property string layoutAlignment: layoutConfiguration.alignment
     readonly property real targetTextAlignment: layoutAlignment === "left" ? 1 : layoutAlignment === "right" ? -1 : 0
 
@@ -181,6 +183,7 @@ Item {
             lyricScale: lyricsView.scale,
             primaryScreenX: primaryScreenX,
             primaryScreenY: primaryScreenY,
+            primaryScrolling: lyricsView.primaryScrolling,
             viewHeight: Math.max(280, homeLyrics.height),
             alignment: textAlignment,
             lyricAlignment: homeLyrics.currentAlignment,
@@ -314,7 +317,7 @@ Item {
         anchors.bottomMargin: anchors.topMargin
         columns: canvas.split ? 2 : 1
         rowSpacing: canvas.split ? 24 : 14
-        columnSpacing: Math.max(32, Math.min(72, canvas.width * 0.065))
+        columnSpacing: Math.max(32, Math.min(canvas.lyricsMode ? 64 : 72, canvas.width * (canvas.lyricsMode ? 0.055 : 0.065)))
 
         Item {
             id: coverSlot
@@ -356,9 +359,9 @@ Item {
     readonly property rect lyricGeometry: geometry("lyrics", lyricTarget)
     readonly property real artworkLimit: Math.min(coverSlot.width, coverSlot.height)
     readonly property real nominalArtworkExtent: Math.min(
-        split ? (slots.width - slots.columnSpacing) * 0.46 : coverSlot.width,
+        split ? (slots.width - slots.columnSpacing) * baseArtworkShare : coverSlot.width,
         split ? coverSlot.height * 0.94 : lyricsMode ? Math.min(180, slots.height * 0.32) : artworkLimit * 0.9,
-        mode === 1 ? 620 : split ? 440 : 460
+        mode === 1 ? 620 : split ? Math.min(540, Math.max(440, slots.height * 0.56)) : 460
     )
     readonly property real artworkExtent: Math.max(1, Math.min(artworkLimit, nominalArtworkExtent * effectiveCoverScale))
 
@@ -374,6 +377,18 @@ Item {
         transitionDuration: canvas.duration(240, "artwork")
         rasterScale: canvas.rasterScale
         cornerRadius: { canvas.settingsRevision; return canvas.controller.setting("home/artworkRadius", 0) }
+        hoverTiltEnabled: { canvas.settingsRevision; return canvas.controller.setting("home/coverHoverTilt", true) === true }
+        hoverTiltStrength: { canvas.settingsRevision; return Number(canvas.controller.setting("home/coverHoverTiltStrength", 1.0)) }
+        baseTiltAngle: { canvas.settingsRevision; return Number(canvas.controller.setting("home/coverTiltBaseAngle", 0)) }
+        baseTiltDirection: { canvas.settingsRevision; return Number(canvas.controller.setting("home/coverTiltDirection", 0)) }
+        materialEnabled: { canvas.settingsRevision; return canvas.controller.setting("home/coverMaterialEnabled", true) === true }
+        sheenIntensity: { canvas.settingsRevision; return Number(canvas.controller.setting("home/coverSheenIntensity", 0.36)) }
+        sheenRoughness: { canvas.settingsRevision; return Number(canvas.controller.setting("home/coverSheenRoughness", 0.58)) }
+        lightAngle: { canvas.settingsRevision; return Number(canvas.controller.setting("home/coverLightAngle", 315)) }
+        lightElevation: { canvas.settingsRevision; return Number(canvas.controller.setting("home/coverLightElevation", 48)) }
+        shadowIntensity: { canvas.settingsRevision; return Number(canvas.controller.setting("home/coverShadowIntensity", 0.34)) }
+        shadowBlur: { canvas.settingsRevision; return Number(canvas.controller.setting("home/coverShadowBlur", 32)) }
+        shadowOffsetY: { canvas.settingsRevision; return Number(canvas.controller.setting("home/coverShadowOffsetY", 12)) }
         ambientColor: canvas.controller.ambientPrimary || canvas.accent
         onActivated: canvas.nextLayout()
         onContextRequested: function(x, y) { canvas.artworkMenuRequested(artwork, x, y) }
@@ -509,7 +524,8 @@ Item {
         LyricView {
             id: lyricsView; objectName: "homeLyricView"
             readonly property real baseScale: Math.max(0.25, homeLyrics.currentScale)
-            width: homeLyrics.returning
+            readonly property bool returningScroll: homeLyrics.returning && (canvas.fromGeometry.primaryScrolling === true || primaryScrolling)
+            width: homeLyrics.returning && !returningScroll
                 ? Math.max(canvas.fromGeometry.lyrics.width, canvas.toGeometry.lyrics.width) / baseScale
                 : homeLyrics.width / baseScale
             height: homeLyrics.returning
@@ -524,7 +540,7 @@ Item {
             readonly property real returningScreenX: canvas.changingLayout
                 ? canvas.fromGeometry.primaryScreenX + (toPrimaryScreenX - canvas.fromGeometry.primaryScreenX) * homeLyrics.horizProgress
                 : 0
-            x: homeLyrics.returning
+            x: homeLyrics.returning && !returningScroll
                 ? returningScreenX - homeLyrics.x - primaryRect.x * scale
                 : 0
             readonly property real primaryCenterInView: (primaryRect.y + primaryRect.height / 2) * scale
@@ -541,7 +557,7 @@ Item {
             settingsPrefix: "lyrics"
             flushAlignment: true
             alignmentAnimation: false
-            alignmentPosition: homeLyrics.returning
+            alignmentPosition: homeLyrics.returning && !returningScroll
                 ? (1 - canvas.fromGeometry.lyricAlignment) / 2
                 : (1 - homeLyrics.currentAlignment) / 2
             compact: false

@@ -97,6 +97,35 @@ Item {
             compare(view.singleLine,true)
             controller.lyrics=[{time:1000,end:5000,text:"TEST first lyric"},{time:5000,end:9000,text:"TEST next lyric"}]
         }
+        function test_returning_scrolled_long_lyric_preserves_mask(){
+            controller.setSetting("lyrics/longLine","scroll")
+            controller.lyrics=[
+                {time:0,end:2000,text:"Previous short line"},
+                {time:2000,end:10000,text:"This is an extraordinarily long lyric line that scrolls all the way to the very end before switching layout to single line mode!"},
+                {time:10000,end:15000,text:"Next short line"}
+            ]
+            controller.currentLine=1
+            controller.lyricPosition=9900
+            controller.setSetting("home/layout",2);tryCompare(canvas,"changingLayout",false,1500)
+            const lyrics=findChild(canvas,"homeLyrics"),view=findChild(lyrics,"homeLyricView")
+            verify(lyrics&&view)
+            tryVerify(function(){return view.primaryScrolling===true},500,"Long line must be scrolling in mode 2")
+            verify(view.primaryRect.x>=-0.5,"Visible primaryRect.x must not be shifted negative by scrollOffset: "+view.primaryRect.x)
+            verify(view.primaryRect.width<=view.width+1,"Visible primaryRect.width must match scroll viewport: "+view.primaryRect.width+" vs "+view.width)
+            canvas.nextLayout()
+            tryVerify(function(){return canvas.changingLayout&&canvas.transitionProgress>0},250)
+            for(let f=0;f<24&&canvas.changingLayout;f++){
+                verify(Math.abs(view.x)<0.5,"Returning scrolled lyric must keep view.x anchored to homeLyrics: view.x="+view.x)
+                verify(view.primaryRect.x>=-0.5,"Mid-flight primaryRect.x must stay inside view: "+view.primaryRect.x)
+                wait(16)
+            }
+            tryCompare(canvas,"changingLayout",false,1500)
+            compare(view.singleLine,true)
+            controller.setSetting("lyrics/longLine","wrap")
+            controller.currentLine=0
+            controller.lyricPosition=1000
+            controller.lyrics=[{time:1000,end:5000,text:"TEST first lyric"},{time:5000,end:9000,text:"TEST next lyric"}]
+        }
         function test_geometry_interpolates_between_modes(){
             const cover=findChild(canvas,"heroArtwork");const x=cover.x
             controller.setSetting("home/layout",2);wait(50)

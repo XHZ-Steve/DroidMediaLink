@@ -64,7 +64,15 @@ RowLayout {
         implicitWidth: controls.compact ? 44 : 48
         implicitHeight: implicitWidth
         font.pixelSize: 24
+        transformOrigin: Item.Center
+        scale: enabled ? (down ? 0.87 : hovered ? 1.05 : 1.0) : 1.0
+        Behavior on scale {
+            enabled: controls.motion
+            SpringAnimation { spring: 4.8; damping: 0.30; epsilon: 0.001 }
+        }
         background: GlassMaterial {
+            readonly property string dockGlassTone: String(controls.dockMaterial && controls.dockMaterial.glassTone !== undefined ? controls.dockMaterial.glassTone : "auto")
+            readonly property bool glassLight: dockGlassTone === "light" ? true : dockGlassTone === "dark" ? false : controls.light
             rasterScale: controls.rasterScale
             sourceItem: controls.backdrop
             glassEnabled: controls.water
@@ -72,15 +80,21 @@ RowLayout {
             active: Window.window && Window.window.visible
             motion: controls.motion
             configuration: Object.assign({}, controls.dockMaterial, {
-                glassRadius: width / 2, glassOpacity: 0.06, glassBlur: 1.4,
-                glassRefraction: 1.6, glassDistortion: 1.2, glassEdgeGlow: 0.65, glassEdgeWidth: 1.7
+                glassRadius: width / 2,
+                glassOpacity: glassLight ? 0.06 : 0.0,
+                glassBlur: glassLight ? 1.4 : 0.9,
+                glassRefraction: transportPlay.down ? 1.95 : 1.6,
+                glassDistortion: 1.2,
+                glassEdgeGlow: glassLight ? 0.65 : 0.58,
+                glassEdgeWidth: 1.7,
+                glassShadow: glassLight ? 0.06 : 0.015
             })
             cornerRadius: width / 2
-            dark: !controls.light
+            dark: !glassLight
             backdropColor: controls.backgroundColor
             tintColor: controls.accent
             fallbackColor: controls.accent
-            opacity: parent.enabled ? (parent.down ? 0.8 : 1) : 0.3
+            opacity: parent.enabled ? (parent.down ? 0.92 : 1) : 0.3
             Rectangle {
                 anchors.fill: parent
                 radius: width / 2
@@ -96,6 +110,12 @@ RowLayout {
             font.pixelSize: 26
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
+            transformOrigin: Item.Center
+            scale: transportPlay.down ? 0.92 : 1.0
+            Behavior on scale {
+                enabled: controls.motion
+                SpringAnimation { spring: 5.2; damping: 0.32; epsilon: 0.001 }
+            }
         }
         onClicked: controls.controller.command(
             controls.supports("toggle") ? "toggle" : (controls.controller.playing ? "pause" : "play")

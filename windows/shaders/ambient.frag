@@ -14,6 +14,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 fluid;
     float phase;
     float monochromeStrength;
+    float transitionCurve;
 };
 const vec3 luma=vec3(.2126,.7152,.0722);
 vec3 linearColor(vec3 c) { return pow(max(c,vec3(0)),vec3(2.2)); }
@@ -61,7 +62,8 @@ void main() {
     float b=region(uv,clamp(p1-d01+d12,.06,.94),metric,radius*.95);
     float c=region(uv,clamp(p2-d02-d12,.06,.94),metric,radius*.82)*(.78+.08*sin(t));
     // Local colour ownership prevents opposite hues becoming a flat grey field.
-    vec3 weights=pow(vec3(a,b,c),vec3(1.55));
+    float curve=clamp(transitionCurve,.4,5.);
+    vec3 weights=pow(vec3(a,b,c),vec3(curve));
     float total=weights.x+weights.y+weights.z;
     vec3 colors=(linearColor(vivid(primaryColor.rgb))*weights.x+
                  linearColor(vivid(secondaryColor.rgb))*weights.y+
@@ -76,7 +78,7 @@ void main() {
     vec3 fillWeights=pow(vec3(
         region(uv,vec2(.08,.72)+drift*.35,metric,.85*fluid.w),
         region(uv,vec2(.92,.25)-drift*.35,metric,.85*fluid.w),
-        region(uv,vec2(.52,.95),metric,.7*fluid.w)),vec3(1.65));
+        region(uv,vec2(.52,.95),metric,.7*fluid.w)),vec3(curve+.1));
     float fillTotal=dot(fillWeights,vec3(1.));
     vec3 fillColor=(linearColor(vivid(primaryColor.rgb))*fillWeights.x+
                     linearColor(vivid(secondaryColor.rgb))*fillWeights.y+

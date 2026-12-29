@@ -65,12 +65,12 @@ Button {
 
     background: Rectangle {
         radius: button.capsule ? height / 2 : button.tokens.radius
-        color: button.down ? button.tokens.pressed
-             : button.checked ? button.tokens.selected
-             : button.hovered ? button.tokens.hover
-             : button.frosted ? Qt.rgba(button.tokens.elevated.r, button.tokens.elevated.g, button.tokens.elevated.b, button.page.light ? 0.45 : 0.24)
+        color: button.down ? button.tokens.controlPressed
+             : button.checked ? button.tokens.controlSelected
+             : button.hovered ? button.tokens.controlHover
+             : button.frosted ? button.tokens.controlFrostedFill
              : "transparent"
-        border.color: button.visualFocus ? button.page.accent : button.frosted ? button.tokens.border : "transparent"
+        border.color: button.visualFocus ? button.page.accent : button.frosted ? button.tokens.controlBorder : "transparent"
         border.width: button.visualFocus || button.frosted ? 1 : 0
         Behavior on color { ColorAnimation { duration: button.tokens.fast } }
     }

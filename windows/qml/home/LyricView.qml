@@ -43,6 +43,7 @@ Item {
  property bool interactive:true
  property real originalFocus:0
  readonly property rect primaryRect:{view.width;view.height;timeline.contentY;timeline.count;const row=timeline.itemAtIndex(line);return row?row.primaryGeometry():Qt.rect(0,height*.45,width,fontSize*1.4)}
+ readonly property bool primaryScrolling:{view.width;view.height;timeline.count;const row=timeline.itemAtIndex(line);return row?row.scrolling:false}
  property bool centerCurrentText:false
  property bool flushAlignment:false
  property bool alignmentAnimation:true
@@ -188,7 +189,12 @@ Item {
    for(let i=0;i<words.children.length;i++){const glyph=words.children[i];if(glyph.objectName!=="lyricGlyph"||glyph.visibleAdvance<=0)continue;const key=String(Math.round(glyph.y));edges[key]=Math.max(edges[key]||0,glyph.x+glyph.visibleAdvance)}
    wrappedLineEdges=edges
   }
-  function primaryGeometry(){return primary.mapToItem(view,Qt.rect(0,0,primary.width,primary.height))}
+  function primaryGeometry(){
+   const p=primary.mapToItem(view,Qt.rect(0,0,primary.width,primary.height))
+   if(!rowItem.scrolling)return p
+   const s=originalSlot.mapToItem(view,Qt.rect(originalSlot.overhang,0,rowItem.scrollViewportWidth,originalSlot.height))
+   return Qt.rect(s.x,p.y,s.width,p.height)
+  }
   readonly property real primaryCenterOffset:view.desktop?(translatedLine.visible?(Math.min(0,originalSlot.height+view.translationGap)+Math.max(originalSlot.height,originalSlot.height+view.translationGap+translationLabel.implicitHeight))/2:originalSlot.height/2):primary.height/2
   // Delegate measurement can finish after the initial follow request. Re-anchor
   // only on layout changes, never on each media-clock tick.
@@ -209,7 +215,8 @@ Item {
   readonly property real scrollEnd:row.words&&row.words.length?row.words[row.words.length-1].end:row.end||scrollStart
   readonly property real scrollFraction:scrollEnd>scrollStart?Math.max(0,Math.min(1,(view.timelinePosition-scrollStart)/(scrollEnd-scrollStart))):0
   TextMetrics{id:tailMeasure;font:rowItem.measureFace;text:Array.from(rowItem.row.text||" ").slice(-1).join("")||" "}
-  readonly property real scrollDistance:Math.max(0,(primary.width-view.inkPadding*2)*primary.scale-rowItem.scrollViewportWidth)+Math.max(1,tailMeasure.advanceWidth)*primary.scale
+  readonly property real scrollOverflow:Math.max(0,(primary.width-view.inkPadding*2)*primary.scale-rowItem.scrollViewportWidth)
+  readonly property real scrollDistance:scrollOverflow>0?scrollOverflow+Math.min(scrollOverflow,Math.max(1,tailMeasure.advanceWidth)*primary.scale):0
   readonly property point timingControls:view.option("scrollWordTiming",false)&&wordTimed?view.scrollControls(row):Qt.point(1/3,2/3)
   readonly property real scrollOffset:scrolling?scrollDistance*view.scrollCurve(scrollFraction,timingControls):0
   readonly property real sourceWidth:view.longLine==="elide"?Math.min(layoutWidth,naturalWidth):flowWidth
@@ -238,7 +245,7 @@ Item {
     layer.effect:ShaderEffect{
      property var source
      property vector4d fading:Qt.vector4d(0,0,0,1)
-     property vector4d focusWindow:Qt.vector4d(rowItem.scrollOffset>0?Math.min(.45,18/Math.max(1,originalSlot.width)):0,rowItem.scrollDistance-rowItem.scrollOffset>.5?Math.min(.45,18/Math.max(1,originalSlot.width)):0,.001,0)
+     property vector4d focusWindow:Qt.vector4d(rowItem.scrollOffset>0?Math.min(.45,Math.min(18,rowItem.scrollOffset)/Math.max(1,originalSlot.width)):0,rowItem.scrollDistance-rowItem.scrollOffset>.5?Math.min(.45,Math.min(18,rowItem.scrollDistance-rowItem.scrollOffset)/Math.max(1,originalSlot.width)):0,.001,0)
      fragmentShader:"qrc:/qt/qml/DroidMediaLink/shaders/lyricfocus.frag.qsb"
     }
     LyricInk {

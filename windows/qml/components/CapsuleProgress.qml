@@ -8,8 +8,9 @@ Slider {
     id: control
     property real radius:42
     property real rasterScale:1
+    property bool light:false
     property color accent:"#b7d9c6"
-    property color trackColor:"#38e0e5ff"
+    property color trackColor:"#4a080c16"
     implicitWidth:160;implicitHeight:radius+20
     padding:0
     readonly property real r:Math.max(.1,Math.min(radius,width/2)-1.5)
@@ -46,8 +47,16 @@ Slider {
             PathLine{x:control.span-control.r+1.5;y:1.5}
             PathArc{x:control.span+1.5;y:control.r+1.5;radiusX:control.r;radiusY:control.r;direction:PathArc.Clockwise}
         }
+        ShapePath {
+            fillColor:"transparent";strokeColor:control.light?"#00ffffff":"#4dffffff";strokeWidth:1;capStyle:ShapePath.RoundCap
+            trim.end:control.fraction(control.tip)
+            startX:1.5;startY:control.r+1.5
+            PathArc{x:control.r+1.5;y:1.5;radiusX:control.r;radiusY:control.r;direction:PathArc.Clockwise}
+            PathLine{x:control.span-control.r+1.5;y:1.5}
+            PathArc{x:control.span+1.5;y:control.r+1.5;radiusX:control.r;radiusY:control.r;direction:PathArc.Clockwise}
+        }
     }
     handle:Item{width:0;height:0;x:1.5+control.tip;y:control.edgeY(control.tip)
-        Rectangle{anchors.centerIn:parent;width:control.pressed?12:8;height:width;radius:width/2;color:control.accent;border.width:control.visualFocus?2:0;border.color:"white"}
+        Rectangle{anchors.centerIn:parent;width:control.pressed?12:8;height:width;radius:width/2;color:control.accent;border.width:control.visualFocus?2:1;border.color:control.visualFocus?"white":(control.light?"#8cffffff":"#73ffffff")}
     }
 }

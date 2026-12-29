@@ -6,6 +6,8 @@ ToolTip {
     id: hint
     property Item materialSource: null
     property bool light: false
+    property string glassTone: "auto"
+    readonly property bool glassLight: glassTone === "light" ? true : glassTone === "dark" ? false : light
     property bool liquid: true
     property bool motion: true
     property real motionRate:1
@@ -30,7 +32,7 @@ ToolTip {
         glassEnabled:hint.liquid&&GraphicsInfo.api!==GraphicsInfo.Software
         dark:!hint.light;motion:false;active:hint.visible
         backdropColor:hint.surface;tintColor:"white";fallbackColor:hint.surface
-        configuration:({glassRadius:12,glassOpacity:hint.light?.16:.045,glassTintStrength:1,
+        configuration:({glassTone:hint.glassTone,glassRadius:12,glassOpacity:hint.glassLight?.16:.045,glassTintStrength:1,
             glassBlur:3.8,glassRefraction:1.25,glassDistortion:1.05,glassDispersion:.19,
             glassEdgeGlow:.8,glassEdgeWidth:1.4,glassShadow:0,glassMotion:false,quality:0})
     }

@@ -102,14 +102,21 @@ Item {
         // Low quality keeps the real lens/fine blur while skipping that pass.
         values.uWideStrip = [quality === 0 ? 0 : 1]
         values.uSoftDetail = [1]
-        values.uLegibility = [0.12]
-        values.uLift = [dark ? 0.012 : 0]
+        values.uLegibility = [dark ? 0.04 : 0.12]
+        values.uLift = [0]
+        values.uHeldGlowFloor = [dark ? 1.0 : 0.0]
+        values.uHiChroma = [dark ? 0.72 : 0.0]
+        values.uTintAbsorb = [dark ? 0.72 : 0.0]
         values.uCounterLight = [0.28]
         values.uBevel = [Math.max(.3, edgeWidth) * dpr]
+        values.uBevelPeak = [dark ? 0.18 : 0.25]
+        values.uSpecularPow = [dark ? 7.5 : 6]
         values.uInnerShadow = [Math.max(0, innerShadow)]
-        values.uSpecular = [Math.max(0, edgeGlow) * .4]
-        values.uEdgeLight = [Math.max(0, edgeGlow)]
-        values.uFresnel = [Math.max(0, edgeGlow) * .3555556]
+        values.uTopShade = [0, 0]
+        values.uEdgeShadow = [0]
+        values.uSpecular = [Math.max(0, edgeGlow) * (dark ? 0.48 : 0.4)]
+        values.uEdgeLight = [Math.max(0, edgeGlow) * (dark ? 1.05 : 1.0)]
+        values.uFresnel = [Math.max(0, edgeGlow) * (dark ? 0.30 : 0.3555556)]
         effect.setUniforms(values)
     }
 

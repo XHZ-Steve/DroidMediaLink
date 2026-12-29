@@ -25,9 +25,9 @@ Button {
     background: Rectangle {
         radius: tokens.radius
         color: button.primary ? button.accent
-             : button.down ? tokens.pressed
-             : button.checked ? tokens.selected
-             : button.hovered ? tokens.hover
+             : button.down ? tokens.controlPressed
+             : button.checked ? tokens.controlSelected
+             : button.hovered ? tokens.controlHover
              : "transparent"
         border.width: button.visualFocus ? 2 : 0
         border.color: button.accent
@@ -51,6 +51,7 @@ Button {
         visible: button.iconName.length > 0 && button.hovered
         delay: 650
         light: button.light
+        glassTone: button.tokens.glassTone
         liquid: button.liquid
         motion: button.motion
         motionRate: button.motionRate

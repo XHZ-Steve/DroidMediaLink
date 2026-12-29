@@ -19,7 +19,7 @@ Loader {
 
         Rectangle {
             anchors.fill: parent
-            color: pinnedGlass.tokens.elevated
+            color: pinnedGlass.tokens.toneOverridden ? (pinnedGlass.tokens.glassLight ? Qt.rgba(0.95, 0.96, 1.0, 0.22) : Qt.rgba(0.11, 0.13, 0.20, 0.32)) : pinnedGlass.tokens.elevated
         }
 
         ShaderEffectSource {

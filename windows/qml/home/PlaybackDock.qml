@@ -67,6 +67,9 @@ Item {
         fallbackColor: dockHost.tokens.surface
 
         CapsuleProgress {
+            id: capsuleProgress
+            property real pendingSeekValue: 0
+            property bool seekActive: false
             rasterScale: dockHost.rasterScale
             anchors.left: parent.left
             anchors.right: parent.right
@@ -75,12 +78,30 @@ Item {
             visible: playbackDock.capsule
             from: 0
             to: Math.max(1, dockHost.controller.duration)
-            value: dockHost.controller.position
             enabled: dockHost.supports("seek")
             accent: dockHost.accent
-            trackColor: dockHost.light ? "#4024303b" : "#38e0e5ff"
+            light: !playbackDock.effectiveDark
+            trackColor: !playbackDock.effectiveDark ? "#4024303b" : "#4a080c16"
             Accessible.name: qsTranslate("Main", "Playback position")
-            onPressedChanged: if (!pressed) dockHost.controller.command("seek", value)
+            Binding on value {
+                when: !capsuleProgress.pressed && !capsuleProgress.seekActive
+                value: dockHost.controller.position
+                restoreMode: Binding.RestoreNone
+            }
+            onPressedChanged: {
+                if (pressed) {
+                    seekActive = true
+                    pendingSeekValue = value
+                } else if (seekActive) {
+                    const target = pendingSeekValue
+                    dockHost.controller.command("seek", target)
+                    seekActive = false
+                }
+            }
+            onMoved: {
+                if (pressed) pendingSeekValue = value
+                else dockHost.controller.command("seek", value)
+            }
         }
 
         ColumnLayout {
@@ -100,11 +121,14 @@ Item {
                     textFormat: Text.PlainText
                     color: dockHost.muted
                     font.pixelSize: dockHost.tokens.caption
-                    text: dockHost.formatTime(dockHost.controller.position)
+                    text: dockHost.formatTime(capsuleProgress.pressed ? capsuleProgress.value : trackSlider.pressed ? trackSlider.value : dockHost.controller.position)
                     Layout.preferredWidth: 36
                 }
 
                 TrackSlider {
+                    id: trackSlider
+                    property real pendingSeekValue: 0
+                    property bool seekActive: false
                     Layout.fillWidth: true
                     tokens: dockHost.tokens
                     foreground: dockHost.foreground
@@ -113,10 +137,27 @@ Item {
                     motion: dockHost.motion
                     from: 0
                     to: Math.max(1, dockHost.controller.duration)
-                    value: dockHost.controller.position
                     enabled: dockHost.supports("seek")
                     Accessible.name: qsTranslate("Main", "Playback position")
-                    onPressedChanged: if (!pressed) dockHost.controller.command("seek", value)
+                    Binding on value {
+                        when: !trackSlider.pressed && !trackSlider.seekActive
+                        value: dockHost.controller.position
+                        restoreMode: Binding.RestoreNone
+                    }
+                    onPressedChanged: {
+                        if (pressed) {
+                            seekActive = true
+                            pendingSeekValue = value
+                        } else if (seekActive) {
+                            const target = pendingSeekValue
+                            dockHost.controller.command("seek", target)
+                            seekActive = false
+                        }
+                    }
+                    onMoved: {
+                        if (pressed) pendingSeekValue = value
+                        else dockHost.controller.command("seek", value)
+                    }
                 }
 
                 Label {
@@ -215,7 +256,7 @@ Item {
                         textFormat: Text.PlainText
                         color: dockHost.muted
                         font.pixelSize: dockHost.tokens.caption
-                        text: dockHost.formatTime(dockHost.controller.position)
+                        text: dockHost.formatTime(capsuleProgress.pressed ? capsuleProgress.value : trackSlider.pressed ? trackSlider.value : dockHost.controller.position)
                     }
                 }
 

@@ -173,6 +173,29 @@ public:
    reply(second,false,5);if(volume.volumePending()||volume.volume()!=.5)return 103;
   }
   {
+   Bridge seekBridge;seekBridge.m_online=true;
+   seekBridge.m_media={{"title","TEST seek"},{"artist","TEST"},{"album","TEST"},{"state","paused"},{"positionMs",10000},{"durationMs",120000},{"commands",QJsonArray{"seek"}}};
+   seekBridge.m_position=10000;seekBridge.m_anchor.restart();
+   auto reply=[&](QString id,bool ok){seekBridge.receive(QString::fromUtf8(QJsonDocument(QJsonObject{{"protocolVersion",1},{"messageId",QUuid::createUuid().toString()},{"timestamp",QDateTime::currentMSecsSinceEpoch()},{"type","command_result"},{"payload",QJsonObject{{"requestId",id},{"success",ok}}}}).toJson()));};
+   seekBridge.command("seek",60000);const auto seekId=seekBridge.m_seekRequest;
+   if(seekId.isEmpty()||qAbs(seekBridge.position()-60000)>50)return 140;
+   // Stale pre-seek position update must be suppressed while hold is active.
+   seekBridge.applyMedia({{"positionMs",10200}});
+   if(qAbs(seekBridge.position()-60000)>200)return 141;
+   // Confirmed post-seek position must clear the hold and settle.
+   seekBridge.applyMedia({{"positionMs",60100}});
+   if(seekBridge.m_seekHold.isValid()||qAbs(seekBridge.position()-60100)>50)return 142;
+   // Track change must also clear an active hold.
+   seekBridge.command("seek",90000);
+   seekBridge.applyMedia({{"title","TEST next track"},{"positionMs",0},{"durationMs",180000}});
+   if(seekBridge.m_seekHold.isValid()||seekBridge.position()!=0)return 143;
+   // Failed seek must roll back to the pre-seek position.
+   seekBridge.applyMedia({{"state","paused"},{"positionMs",25000},{"durationMs",180000}});
+   seekBridge.command("seek",75000);const auto failId=seekBridge.m_seekRequest;
+   reply(failId,false);
+   if(seekBridge.m_seekHold.isValid()||qAbs(seekBridge.position()-25000)>50)return 144;
+  }
+  {
    bridge.m_nativeUpdate=[](const char* json){nativePayload=QJsonDocument::fromJson(json).object();return 0;};
    bridge.m_online=true;bridge.setUiVisible(false);bridge.applyMedia({{"state","playing"},{"positionMs",1000},{"durationMs",30000},{"speed",1}});
    auto publishedProgress=[&]{return nativePayload["positionMs"].toInteger()>=1500;};

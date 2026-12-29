@@ -29,8 +29,15 @@ Item {
     property real hoverResponse: active && motion && setting("glassMotion",true) && opticalHover.hovered ? setting("glassMotionIntensity",.35) : 0
     Behavior on hoverResponse { NumberAnimation {duration:root.motion&&root.active?Motion.duration(160,root.motionRate):0;easing.type:Easing.OutCubic} }
     readonly property real effectiveRadius: setting("glassRadius",cornerRadius)
-    readonly property color effectiveTintSource: setting("glassTint","auto")==="auto"?tintColor:setting("glassTint","auto")
-    readonly property color effectiveTint: Qt.rgba(backdropColor.r+(effectiveTintSource.r-backdropColor.r)*setting("glassTintStrength",.4),backdropColor.g+(effectiveTintSource.g-backdropColor.g)*setting("glassTintStrength",.4),backdropColor.b+(effectiveTintSource.b-backdropColor.b)*setting("glassTintStrength",.4),1)
+    readonly property string glassTone: String(setting("glassTone", "auto"))
+    readonly property bool effectiveDark: glassTone === "dark" ? true : glassTone === "light" ? false : dark
+    readonly property bool toneOverridden: effectiveDark !== dark
+    readonly property color effectiveBackdropColor: toneOverridden ? (effectiveDark ? "#10121b" : "#f5f6fa") : backdropColor
+    readonly property color effectiveDefaultTint: toneOverridden ? (effectiveDark ? "#202432" : "#fbfcff") : tintColor
+    readonly property real effectiveTintStrength: toneOverridden ? (effectiveDark ? 0.08 : 0.18) : tintStrength
+    readonly property color effectiveFallbackColor: toneOverridden ? (effectiveDark ? "#222633" : "#edf0f7") : fallbackColor
+    readonly property color effectiveTintSource: setting("glassTint","auto")==="auto"?effectiveDefaultTint:setting("glassTint","auto")
+    readonly property color effectiveTint: Qt.rgba(effectiveBackdropColor.r+(effectiveTintSource.r-effectiveBackdropColor.r)*setting("glassTintStrength",.4),effectiveBackdropColor.g+(effectiveTintSource.g-effectiveBackdropColor.g)*setting("glassTintStrength",.4),effectiveBackdropColor.b+(effectiveTintSource.b-effectiveBackdropColor.b)*setting("glassTintStrength",.4),1)
     default property alias content: contentItem.data
     readonly property int shaderStatus: optical.shaderStatus
     readonly property string shaderLog: optical.shaderLog
@@ -42,7 +49,7 @@ Item {
         anchors.fill: parent
         visible: !root.glassEnabled || !root.sourceItem
         radius: root.effectiveRadius
-        color: root.fallbackColor
+        color: root.effectiveFallbackColor
         antialiasing: true
     }
     Liquid.GlassSurface {
@@ -54,10 +61,10 @@ Item {
         rasterScale: root.rasterScale
         backdrop: root.sourceItem
         sourceRect: root.sourceRect
-        backdropColor: root.backdropColor
+        backdropColor: root.effectiveBackdropColor
         radius: root.effectiveRadius
-        dark: root.dark
-        tint: [root.effectiveTint.r, root.effectiveTint.g, root.effectiveTint.b, Math.max(0, Math.min(1, root.setting("glassOpacity",root.tintStrength)))]
+        dark: root.effectiveDark
+        tint: [root.effectiveTint.r, root.effectiveTint.g, root.effectiveTint.b, Math.max(0, Math.min(1, root.setting("glassOpacity",root.effectiveTintStrength)))]
         refraction: root.setting("glassRefraction",root.refraction)*(1+root.hoverResponse*.12)
         distortion: root.setting("glassDistortion",1)
         dispersion: root.setting("glassDispersion",root.dispersion)

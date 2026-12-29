@@ -255,6 +255,10 @@ Bridge::Bridge(QObject *parent) : QObject(parent), m_status(tr("Disconnected")) 
                     m_media["favoriteKnown"] = m_favoritePreviousKnown;
                     emit changed();
                 }
+                if (i.key() == m_seekRequest) {
+                    m_seekRequest.clear();
+                    m_seekHold.invalidate();
+                }
                 emit commandFinished(i.key(), false, "timeout");
                 emit notification(tr("Command timed out"));
                 i = m_pending.erase(i);
@@ -457,6 +461,16 @@ void Bridge::command(QString name, double value) {
         value = qBound(0., value, double(duration()));
         p["positionMs"] = value;
         p["value"] = value;
+        m_seekPrevious = position();
+        m_seekTarget = qRound64(value);
+        m_seekTrackKey = title() + "|" + artist() + "|" + album();
+        m_seekRequest = id;
+        m_seekHold.start();
+        m_position = m_seekTarget;
+        m_anchor.restart();
+        emit progressChanged();
+        updateLyricClock();
+        updateNative();
     }
     if (name == "volume")
         p["volume"] = qBound(0., value, 1.);
@@ -516,11 +530,31 @@ void Bridge::applyMedia(QJsonObject media) {
             }
         }
     }
+    bool suppressPosition = false;
+    if (m_seekHold.isValid()) {
+        if (incomingTrack != m_seekTrackKey || m_seekHold.elapsed() >= 1200) {
+            m_seekHold.invalidate();
+            if (incomingTrack != m_seekTrackKey)
+                m_seekRequest.clear();
+        } else if (media.contains("positionMs")) {
+            const qint64 incomingPos = qMax<qint64>(0, media.value("positionMs").toInteger());
+            const qint64 expectedPos = position();
+            const qint64 tolerance = qBound(qint64(400), qAbs(m_seekTarget - m_seekPrevious) / 2, qint64(2500));
+            if (qAbs(incomingPos - expectedPos) <= tolerance) {
+                m_seekHold.invalidate();
+            } else {
+                suppressPosition = true;
+            }
+        }
+    }
     const auto previousSession = m_media.value("sessionId");
     m_position = position();
-    for (auto it = media.begin(); it != media.end(); ++it)
+    for (auto it = media.begin(); it != media.end(); ++it) {
+        if (suppressPosition && it.key() == "positionMs")
+            continue;
         m_media[it.key()] = it.value();
-    if (media.contains("positionMs"))
+    }
+    if (media.contains("positionMs") && !suppressPosition)
         m_position = qMax<qint64>(0, media.value("positionMs").toInteger());
     m_anchor.restart();
     if (previousSession != m_media.value("sessionId")) {

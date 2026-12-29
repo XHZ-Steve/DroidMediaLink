@@ -49,5 +49,6 @@ Item {
         property vector4d fluid: Qt.vector4d(field.setting("backgroundSoftness",.6),field.setting("backgroundFill",true)?1:0,field.setting("backgroundFillStrength",.38),field.setting("backgroundFillReach",1))
         property real phase: field.phase
         property real monochromeStrength: field.monochromeAmount
+        property real transitionCurve: field.setting("backgroundTransitionCurve",1.55)
     }
 }

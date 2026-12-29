@@ -124,10 +124,17 @@
         <translation>玻璃染色</translation>
     </message>
 <message><source>Light-field softness</source><translation>光场柔化</translation></message>
+<message><source>Light transition curve</source><translation>光源过渡曲线</translation></message>
+<message><source>Controls how smoothly or sharply fluid light sources transition into each other. Lower values blend softly; higher values create crisper color boundaries.</source><translation>控制流体光源之间过渡的柔和或硬朗程度。数值越低混合越平滑，数值越高色块边界越分明。</translation></message>
 <message><source>Fluid fill lighting</source><translation>流体补光</translation></message>
 <message><source>Fill strength</source><translation>补光强度</translation></message>
 <message><source>Fill reach</source><translation>补光范围</translation></message>
 <message><source>Softens light-source falloff without lowering rendering resolution. Diffusion controls their size; glass blur affects surfaces only.</source><translation>柔化光源衰减，不降低渲染分辨率。扩散半径控制光源大小；玻璃模糊仅影响玻璃表面。</translation></message>
+<message><source>Glass tone</source><translation>玻璃明暗</translation></message>
+<message><source>Follow theme</source><translation>跟随主题</translation></message>
+<message><source>Dark</source><translation>暗色</translation></message>
+<message><source>Light</source><translation>浅色</translation></message>
+<message><source>Switch glass controls between dark and light optical styles without changing the app appearance theme.</source><translation>在不切换应用浅色/深色外观主题的情况下，单独切换玻璃控件的暗色与浅色光学风格。</translation></message>
 <message><source>Adds palette-coloured light where moving sources leave gaps. Zero disables the fill contribution.</source><translation>在移动光源覆盖不足的区域补充封面环境色。设为零不产生补光。</translation></message>
 </context>
 <context>
@@ -2296,6 +2303,19 @@
     <message><source>Lock taskbar capsule position</source><translation>锁定任务栏胶囊位置</translation></message>
     <message><source>Reset taskbar capsule position</source><translation>恢复默认位置</translation></message>
     <message><source>Update</source><translation>更新</translation></message>
+    <message><source>Cover tilt and material</source><translation>封面倾斜与材质</translation></message>
+    <message><source>Cover hover tilt</source><translation>封面光标倾斜反应</translation></message>
+    <message><source>Hover tilt strength</source><translation>光标倾斜强度</translation></message>
+    <message><source>Cover tilt angle</source><translation>封面倾斜角度</translation></message>
+    <message><source>Cover tilt direction</source><translation>封面倾斜方向</translation></message>
+    <message><source>Frosted cover reflection</source><translation>实体封面磨砂反光</translation></message>
+    <message><source>Reflection intensity</source><translation>反光强度</translation></message>
+    <message><source>Frosted roughness</source><translation>磨砂粗糙度</translation></message>
+    <message><source>Simulated light direction</source><translation>模拟光线方向</translation></message>
+    <message><source>Simulated light elevation</source><translation>模拟光线高度角</translation></message>
+    <message><source>Cover shadow intensity</source><translation>封面阴影强度</translation></message>
+    <message><source>Cover shadow softness</source><translation>封面阴影柔和度</translation></message>
+    <message><source>Cover shadow elevation</source><translation>封面阴影落差</translation></message>
     <message><source>Reset</source><translation>恢复</translation></message>
     <message><source>Toggle favorite</source><translation>收藏/取消收藏当前歌曲</translation></message>
 </context>

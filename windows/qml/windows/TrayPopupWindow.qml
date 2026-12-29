@@ -250,6 +250,9 @@ Window {
             }
 
             TrackSlider {
+                id: traySlider
+                property real pendingSeekValue: 0
+                property bool seekActive: false
                 Layout.fillWidth: true
                 implicitHeight: 20
                 tokens: trayWindow.tokens
@@ -259,10 +262,27 @@ Window {
                 motion: trayWindow.motion
                 from: 0
                 to: Math.max(1, trayWindow.controller.duration)
-                value: trayWindow.controller.position
                 enabled: trayWindow.supports("seek")
                 Accessible.name: qsTranslate("Main", "Playback position")
-                onPressedChanged: if (!pressed) trayWindow.controller.command("seek", value)
+                Binding on value {
+                    when: !traySlider.pressed && !traySlider.seekActive
+                    value: trayWindow.controller.position
+                    restoreMode: Binding.RestoreNone
+                }
+                onPressedChanged: {
+                    if (pressed) {
+                        seekActive = true
+                        pendingSeekValue = value
+                    } else if (seekActive) {
+                        const target = pendingSeekValue
+                        trayWindow.controller.command("seek", target)
+                        seekActive = false
+                    }
+                }
+                onMoved: {
+                    if (pressed) pendingSeekValue = value
+                    else trayWindow.controller.command("seek", value)
+                }
             }
 
             RowLayout {

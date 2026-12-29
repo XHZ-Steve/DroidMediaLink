@@ -29,9 +29,16 @@ Item {
     readonly property real motionRate: Motion.rate(controller, settingsRevision, "settings")
     readonly property real contentInset: Math.max(16, (width - 700) / 2)
     readonly property bool groupGlass: !highContrast && value("appearance/style", "liquid") === "liquid"
+    readonly property string glassTone: {
+        settingsRevision
+        return controller ? String(controller.appearanceConfig("popup").glassTone || "auto") : "auto"
+    }
+    readonly property bool glassLight: glassTone === "light" ? true : glassTone === "dark" ? false : light
     readonly property color groupFill: {
         const stored = value("settings/groupFill", "auto")
-        return stored === "auto" ? Qt.rgba(accent.r, accent.g, accent.b, light ? 0.12 : 0.105) : stored
+        if (stored !== "auto") return stored
+        if (glassLight !== light) return glassLight ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0.11, 0.13, 0.20, 0.10)
+        return Qt.rgba(accent.r, accent.g, accent.b, light ? 0.12 : 0.105)
     }
     readonly property color groupBorder: {
         const stored = value("settings/groupBorder", "#00000000")
@@ -399,12 +406,13 @@ Item {
     }
     Component.onCompleted: { componentReady = true; if (initialGroup || initialSection) navigate(initialGroup, initialSection) }
 
-    DesignTokens { id: tokens; light: page.light; motion: page.motion; motionRate: page.motionRate; accent: page.accent }
+    DesignTokens { id: tokens; light: page.light; glassTone: page.glassTone; motion: page.motion; motionRate: page.motionRate; accent: page.accent }
     FontLoader { id: lucide; source: page.iconFontSource }
     GlassHint {
         id: settingsHint; objectName: "settingsGlassHint"; parent: page
         materialSource: page.materialSource; liquid: page.groupGlass
         light: page.light; motion: page.motion; foreground: page.textColor; surface: tokens.elevated
+        glassTone: page.glassTone
     }
 
     Timer { interval: 350; running: page.componentReady; repeat: false; onTriggered: page.prepare(0) }
@@ -442,7 +450,7 @@ Item {
             rasterScale: page.rasterScale
             anchors.fill: parent; sourceItem: page.materialSource; glassEnabled: true; active: page.visible; motion: false
             dark: !page.light; backdropColor: tokens.base; cornerRadius: 24
-            configuration: ({ glassOpacity: 0.025, glassBlur: 1.6, glassRefraction: 0.18, glassDistortion: 0.4, glassDispersion: 0, glassEdgeGlow: 0.05, glassShadow: 0, glassRadius: 24, glassMotion: false, quality: 0 })
+            configuration: ({ glassTone: page.glassTone, glassOpacity: 0.025, glassBlur: 1.6, glassRefraction: 0.18, glassDistortion: 0.4, glassDispersion: 0, glassEdgeGlow: 0.05, glassShadow: 0, glassRadius: 24, glassMotion: false, quality: 0 })
         }
     }
 

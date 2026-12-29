@@ -28,10 +28,10 @@ ComboBox {
     background: Rectangle {
         radius: choice.tokens.radius
         color: choice.pressed
-             ? choice.tokens.pressed
-             : Qt.rgba(choice.tokens.elevated.r, choice.tokens.elevated.g, choice.tokens.elevated.b, choice.page.light ? 0.54 : 0.40)
+             ? choice.tokens.controlPressed
+             : choice.tokens.controlFieldFill
         border.width: 1
-        border.color: choice.visualFocus ? choice.page.accent : choice.tokens.border
+        border.color: choice.visualFocus ? choice.page.accent : choice.tokens.controlBorder
     }
 
     contentItem: Label {
@@ -51,7 +51,7 @@ ComboBox {
         text: Icons.glyph("chevron-down")
         font.family: choice.iconFontFamily
         font.pixelSize: 14
-        color: choice.tokens.secondaryText
+        color: choice.tokens.toneOverridden ? (choice.tokens.glassLight ? Qt.rgba(1, 1, 1, 0.85) : Qt.rgba(0.12, 0.14, 0.20, 0.78)) : choice.tokens.secondaryText
     }
 
     delegate: ItemDelegate {
@@ -85,9 +85,9 @@ ComboBox {
 
         background: Rectangle {
             radius: 8
-            color: choiceOption.down ? choice.tokens.pressed
-                 : choiceOption.highlighted ? choice.tokens.selected
-                 : choiceOption.hovered ? choice.tokens.hover
+            color: choiceOption.down ? choice.tokens.controlPressed
+                 : choiceOption.highlighted ? choice.tokens.controlSelected
+                 : choiceOption.hovered ? choice.tokens.controlHover
                  : "transparent"
         }
     }

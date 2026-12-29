@@ -54,7 +54,7 @@ Window {
   sourceComponent:Item{
    readonly property alias hintSource:ambient
    AmbientField{id:ambient;anchors.fill:parent;visible:false;primary:window.controller.ambientPrimary;secondary:window.controller.ambientSecondary;accent:window.controller.ambientAccent;deep:window.controller.ambientDeep;monochromeStrength:typeof window.controller.ambientMonochromeStrength === "number" ? window.controller.ambientMonochromeStrength : 0;motion:false;active:window.visible;configuration:window.controller.appearanceConfig("background")}
-   GlassMaterial{anchors.fill:parent;sourceItem:ambient;active:window.visible;configuration:window.controller.appearanceConfig("desktop");glassEnabled:window.pref("appearance/style","liquid")==="liquid";motion:window.motion;motionRate:window.glassRate;dark:true;fallbackColor:"#66222a35"}
+   GlassMaterial{anchors.fill:parent;sourceItem:ambient;active:window.visible;configuration:{window.settingsRevision;return window.controller.appearanceConfig("desktop")}glassEnabled:window.pref("appearance/style","liquid")==="liquid";motion:window.motion;motionRate:window.glassRate;dark:true;fallbackColor:"#66222a35"}
   }
  }
  MouseArea {anchors.fill:parent;enabled:!window.clickThrough;acceptedButtons:Qt.LeftButton|Qt.RightButton;onPressed:function(mouse){if(mouse.button===Qt.RightButton)window.editRequested();else Qt.callLater(function(){window.startSystemMove()})};onDoubleClicked:window.editMode=!window.editMode}
@@ -85,7 +85,7 @@ Window {
  Item {id:bar;objectName:"desktopLyricsBar";anchors.horizontalCenter:parent.horizontalCenter;y:6;width:Math.min(window.width-24,560);height:42;z:10
   visible:opacity>0;opacity:window.controlsVisible?1:0;Behavior on opacity{NumberAnimation{duration:window.motion?Motion.duration(160,window.interfaceRate):0}}
   Rectangle{id:barBackdrop;anchors.fill:parent;visible:false;gradient:Gradient{GradientStop{position:0;color:"#344354"}GradientStop{position:1;color:"#1b2637"}}}
-  GlassMaterial {anchors.fill:parent;sourceItem:barBackdrop;motion:window.motion;motionRate:window.glassRate;cornerRadius:13;dark:true;active:window.visible&&bar.visible;glassEnabled:window.pref("appearance/style","liquid")==="liquid";tintColor:"#233044";tintStrength:.25;fallbackColor:"#db253144"}
+  GlassMaterial {anchors.fill:parent;sourceItem:barBackdrop;motion:window.motion;motionRate:window.glassRate;cornerRadius:13;dark:true;active:window.visible&&bar.visible;glassEnabled:window.pref("appearance/style","liquid")==="liquid";tintColor:"#233044";tintStrength:.25;fallbackColor:"#db253144";configuration:{window.settingsRevision;return ({glassTone:window.controller.appearanceConfig("desktop").glassTone||"auto"})}}
   HoverHandler{enabled:!window.clickThrough;cursorShape:barDrag.active?Qt.ClosedHandCursor:Qt.OpenHandCursor}
   DragHandler {
    id:barDrag
